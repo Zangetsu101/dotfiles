@@ -19,6 +19,10 @@
 - Run an async UI mutation in a transition, with `useTransition` or a form action, and use its pending state to disable the controls. A transition replaces hand-written pending flags and refs that block repeat calls.
 - To show the result of a mutation before it completes, apply `useOptimistic` to the data that the UI already renders, such as the list of people. Render the optimistic data with the same code as the confirmed data, so children receive the same props for pending and confirmed items.
 
+## Jetpack Compose
+
+- When an async result decides an action, such as a save, load it in the ViewModel, not in a composable effect.
+
 ## Commit messages
 
 - Use Conventional Commits.
