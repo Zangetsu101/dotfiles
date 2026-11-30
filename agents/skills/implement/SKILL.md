@@ -26,4 +26,4 @@ Once the implementation passes, use /deslop to clean the diff. Rerun the affecte
 
 Commit the cleaned work to the current branch.
 
-Then use /code-review to review the committed work.
+Then use /code-review to review the committed work. Fix every finding, and treat each judgement call as a finding to fix. Skip a finding only when its fix is large, speculative, or in conflict with the spec. Rerun the affected checks and commit the fixes. Then review again from the same fixed point, and pass each skipped finding with its reason as a settled finding. Repeat this loop until a round gives no finding to fix, to a maximum of three rounds. This step is done when each finding from every round is fixed or is in your report with a one-line reason for the skip.

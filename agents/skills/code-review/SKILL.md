@@ -24,6 +24,8 @@ Confirm the selected diff is non-empty. Stop on a bad ref or empty diff.
 
 ### 2. Identify the spec source
 
+If the caller supplies the spec, or says that no spec exists, use that answer and go to step 3.
+
 Look in this order:
 
 1. For committed mode, issue references in the selected commit messages.
@@ -41,17 +43,21 @@ Find repository documents that govern the changed code, such as `CODING_STANDARD
 
 Record each source's absolute path and scope for the Standards reviewer.
 
+### 3a. Collect settled findings
+
+A **settled** finding is one from an earlier round that the user or the caller decided not to fix, with a reason. Record each settled finding as the finding, the file and hunk, and the reason. If there are none, record `none`.
+
 ### 4. Dispatch the applicable reviewers
 
 Resolve `standards-review.md` and `spec-review.md` relative to this skill's directory and pass their absolute paths in the prompts.
 
 Standards reviewer prompt:
 
-> You are the Standards reviewer. Carry out this review directly. Read `<absolute-standards-review-path>` and follow it. Review mode: `<mode>`. File-version instructions: `<instructions from step 1>`. Diff command: `<diff-command>`. Commit list: `<commit-command or "none; uncommitted changes">`. The standards sources and their scopes are: `<absolute paths and scopes, or "none found">`.
+> You are the Standards reviewer. Carry out this review directly. Read `<absolute-standards-review-path>` and follow it. Review mode: `<mode>`. File-version instructions: `<instructions from step 1>`. Diff command: `<diff-command>`. Commit list: `<commit-command or "none; uncommitted changes">`. The standards sources and their scopes are: `<absolute paths and scopes, or "none found">`. Settled findings: `<list or "none">`. Report a settled finding again only when the code that it cites has changed since its round.
 
 Spec reviewer prompt:
 
-> You are the Spec reviewer. Carry out this review directly. Read `<absolute-spec-review-path>` and follow it. Review mode: `<mode>`. File-version instructions: `<instructions from step 1>`. Diff command: `<diff-command>`. Commit list: `<commit-command or "none; uncommitted changes">`. The originating spec is at `<path>` / has these fetched contents: `<contents>`.
+> You are the Spec reviewer. Carry out this review directly. Read `<absolute-spec-review-path>` and follow it. Review mode: `<mode>`. File-version instructions: `<instructions from step 1>`. Diff command: `<diff-command>`. Commit list: `<commit-command or "none; uncommitted changes">`. The originating spec is at `<path>` / has these fetched contents: `<contents>`. Settled findings: `<list or "none">`. Report a settled finding again only when the code that it cites has changed since its round.
 
 Always dispatch the Standards reviewer. Dispatch the Spec reviewer only when a spec is available. When both apply, dispatch them in parallel.
 
