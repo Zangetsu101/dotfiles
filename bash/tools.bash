@@ -31,7 +31,9 @@ export PNPM_HOME="$HOME/.local/share/pnpm"
 
 if [ -d "$HOME/Android/Sdk" ]; then
     export ANDROID_HOME="$HOME/Android/Sdk"
+    export ANDROID_SDK_ROOT="$ANDROID_HOME"
     path_append "$ANDROID_HOME/platform-tools"
+    path_append "$ANDROID_HOME/emulator"
     path_append "$ANDROID_HOME/cmdline-tools/latest/bin"
 fi
 
