@@ -1,1 +1,1 @@
-../agents/AGENTS.md
+@[GitHub](~/.agents/rules/github.md)
