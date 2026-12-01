@@ -1,7 +1,7 @@
 ---
 name: implement
 source: https://github.com/mattpocock/skills/tree/main/skills/engineering/implement
-description: "Implement any code change, such as a feature or a fix, whether it comes from a plain request in chat, a spec, or tickets."
+description: "Use before you edit code for any change, even a small one: a feature, a fix, or a refactor. Covers changes from a chat request, a spec, or tickets."
 ---
 
 Implement the work the user described.

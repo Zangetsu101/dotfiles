@@ -1,7 +1,7 @@
 ---
 name: tdd
 source: https://github.com/mattpocock/skills/tree/main/skills/engineering/tdd
-description: Test-driven development. Use when the user wants to build features or fix bugs test-first, mentions "red-green-refactor", or wants integration tests.
+description: "Test-first loop for code changes. Use when the implement skill calls for it, or when the user asks for TDD, test-first work, or red-green-refactor."
 ---
 
 # Test-Driven Development
