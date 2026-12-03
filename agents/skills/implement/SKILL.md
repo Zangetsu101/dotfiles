@@ -4,26 +4,55 @@ source: https://github.com/mattpocock/skills/tree/main/skills/engineering/implem
 description: "Use before you edit code for any change, even a small one: a feature, a fix, or a refactor. Covers changes from a chat request, a spec, or tickets."
 ---
 
-Implement the work the user described.
+Implement the work the user described. Follow these steps in order.
 
-Before you edit any code, collect the before half of the [evidence](EVIDENCE.md). Do this on both paths.
+## 1. Collect the before evidence
 
-First, check the size of the change. A change is small when it meets all of these conditions:
+Collect the before half of the [evidence](EVIDENCE.md) before you edit any code.
+
+## 2. Choose the path
+
+A change is small when it meets all of these conditions:
 
 - It changes logic in at most one place, or it is a mechanical change such as a rename or a move.
 - It keeps stored data, schemas, public interfaces, and dependencies as they are.
 - Existing tests cover the behavior that it changes.
 
-For a small change, make the change, collect the after evidence, tell the user that you used the short path of this skill, and stop. For all other changes, continue with the steps below.
+For a small change, make the change, collect the after evidence, tell the user that you used the short path of this skill, and stop. For all other changes, continue with step 3.
 
-Use /tdd where possible, at pre-agreed seams.
+## 3. Build
 
-Run typechecking regularly, single test files regularly, and the full test suite once at the end.
+Use /tdd where possible, at pre-agreed seams. Run typechecking and single test files regularly.
 
-When changing logic or its behavioral tests, check for an existing mutation-testing command. If available, run it against the changed logic after ordinary tests pass. Review surviving mutations for missing behavioral coverage and add tests for meaningful gaps. Report the scope, results, and unresolved gaps; if a focused run is unavailable or impractical, report why it was skipped.
+This step is done when the full test suite passes.
 
-Once the implementation passes, use /deslop to clean the diff. Rerun the affected checks after its edits. Then collect the after evidence.
+## 4. Check mutation coverage
 
-Commit the cleaned work to the current branch.
+Do this step when you changed logic or its behavioral tests. Look for an existing mutation-testing command, and run it against the changed logic. For each surviving mutation that shows missing behavioral coverage, add a test.
 
-Then use /code-review to review the committed work. Fix every finding, and treat each judgement call as a finding to fix. Skip a finding only when its fix is large, speculative, or in conflict with the spec. Rerun the affected checks and commit the fixes. Then review again from the same fixed point, and pass each skipped finding with its reason as a settled finding. Repeat this loop until a round gives no finding to fix, to a maximum of three rounds. This step is done when each finding from every round is fixed or is in your report with a one-line reason for the skip.
+This step is done when you have the scope, the results, and the unresolved gaps for the report. If a focused run is unavailable or impractical, record why you skipped it.
+
+## 5. Clean and commit
+
+Use /deslop to clean the diff, and rerun the affected checks after its edits. Collect the after evidence. Commit the cleaned work to the current branch.
+
+## 6. Review
+
+Review the committed work in rounds. Every round uses the same fixed point, which is the commit before your work. In each round:
+
+1. Use /code-review on the committed work. From round 2, pass each finding that you skipped as a skipped finding, with its axis and reason. Pass the findings that wait for the user as settled findings.
+2. Fix every finding, and treat each judgement call as a finding to fix. Skip a finding only when its fix is large, speculative, or in conflict with the spec.
+3. Treat a contested skip as a finding to fix. If you still skip it, record the objection for the report. The finding then waits for the user.
+4. Rerun the affected checks and commit the fixes.
+
+Stop when a round gives no finding to fix, or after three rounds.
+
+This step is done when each finding from every round is fixed or is recorded for the report with a one-line reason for the skip.
+
+## 7. Report
+
+In your final reply, give:
+
+- the before and after evidence;
+- the mutation-testing scope, results, and unresolved gaps, or why you skipped it;
+- each skipped finding with its reason, and the objection for each contested skip.
