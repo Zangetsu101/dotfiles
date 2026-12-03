@@ -43,9 +43,18 @@ Find repository documents that govern the changed code, such as `CODING_STANDARD
 
 Record each source's absolute path and scope for the Standards reviewer.
 
-### 3a. Collect settled findings
+### 3a. Collect settled and skipped findings
 
-A **settled** finding is one from an earlier round that the user or the caller decided not to fix, with a reason. Record each settled finding as the finding, the file and hunk, and the reason. If there are none, record `none`.
+Earlier rounds can leave findings that are not fixed. Each finding belongs to the axis whose reviewer reported it. For each axis, put each of its findings in one of two lists:
+
+- **Settled**: the user decided not to fix it, or it waits for the user's decision.
+- **Skipped**: the caller decided not to fix it.
+
+Record each finding as the finding, the file and hunk, and the reason. Record `none` for an empty list.
+
+For each reviewer, fill this **carry-over rule** with the two lists of its own axis, and put it in that reviewer's prompt:
+
+> Settled findings: `<list or "none">`. Report a settled finding again only when the code that it cites has changed since its round. Skipped findings: `<list or "none">`. Contest a skipped finding when its reason is wrong about the code or the spec. Report each contest under a final `Contested skips` heading, with the finding, its reason, and the evidence that the reason is wrong.
 
 ### 4. Dispatch the applicable reviewers
 
@@ -53,15 +62,15 @@ Resolve `standards-review.md` and `spec-review.md` relative to this skill's dire
 
 Standards reviewer prompt:
 
-> You are the Standards reviewer. Carry out this review directly. Read `<absolute-standards-review-path>` and follow it. Review mode: `<mode>`. File-version instructions: `<instructions from step 1>`. Diff command: `<diff-command>`. Commit list: `<commit-command or "none; uncommitted changes">`. The standards sources and their scopes are: `<absolute paths and scopes, or "none found">`. Settled findings: `<list or "none">`. Report a settled finding again only when the code that it cites has changed since its round.
+> You are the Standards reviewer. Carry out this review directly. Read `<absolute-standards-review-path>` and follow it. Review mode: `<mode>`. File-version instructions: `<instructions from step 1>`. Diff command: `<diff-command>`. Commit list: `<commit-command or "none; uncommitted changes">`. The standards sources and their scopes are: `<absolute paths and scopes, or "none found">`. `<carry-over rule from step 3a>`
 
 Spec reviewer prompt:
 
-> You are the Spec reviewer. Carry out this review directly. Read `<absolute-spec-review-path>` and follow it. Review mode: `<mode>`. File-version instructions: `<instructions from step 1>`. Diff command: `<diff-command>`. Commit list: `<commit-command or "none; uncommitted changes">`. The originating spec is at `<path>` / has these fetched contents: `<contents>`. Settled findings: `<list or "none">`. Report a settled finding again only when the code that it cites has changed since its round.
+> You are the Spec reviewer. Carry out this review directly. Read `<absolute-spec-review-path>` and follow it. Review mode: `<mode>`. File-version instructions: `<instructions from step 1>`. Diff command: `<diff-command>`. Commit list: `<commit-command or "none; uncommitted changes">`. The originating spec is at `<path>` / has these fetched contents: `<contents>`. `<carry-over rule from step 3a>`
 
 Always dispatch the Standards reviewer. Dispatch the Spec reviewer only when a spec is available. When both apply, dispatch them in parallel.
 
-Start each reviewer as a fresh subagent whose only context is its prompt, so that it judges only the diff and the sources that its prompt names.
+Give each axis its own fresh subagent whose only context is its prompt, so that the two reviews stay independent and each judges only the diff and the sources that its prompt names.
 
 ### 5. Aggregate
 
