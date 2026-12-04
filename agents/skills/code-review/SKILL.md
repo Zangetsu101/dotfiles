@@ -9,6 +9,8 @@ Review a committed range or the index against `HEAD` on two independent axes:
 - **Standards**: conformity with documented repository standards and the review baseline.
 - **Spec**: fidelity to the originating issue or spec.
 
+When the caller names one axis, review only that axis, and skip the steps and the reviewer of the other axis.
+
 ## Process
 
 ### 1. Pin the review scope
