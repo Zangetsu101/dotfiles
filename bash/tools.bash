@@ -1,8 +1,12 @@
 path_prepend() {
-    case ":$PATH:" in
-        *":$1:"*) ;;
-        *) PATH="$1:$PATH" ;;
-    esac
+    local dir="$1"
+    local new_path=":$PATH:"
+    while [[ "$new_path" == *":$dir:"* ]]; do
+        new_path="${new_path//:$dir:/:}"
+    done
+    new_path="${new_path#:}"
+    new_path="${new_path%:}"
+    PATH="${dir}${new_path:+:$new_path}"
 }
 
 path_append() {
