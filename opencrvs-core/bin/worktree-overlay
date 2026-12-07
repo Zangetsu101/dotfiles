@@ -12,19 +12,20 @@
 # <root> is the parent folder of the main worktree. The main worktree holds
 # the git dir, and the linked worktrees are next to it in <root>.
 #
-# The sweep also installs the post-checkout hook, which runs this for the one
-# worktree that `git worktree add` creates, wherever it is (T3's ~/.t3/worktrees
-# included). And it rewrites a managed block in the shared info/exclude so the
+# The sweep also installs the git hooks in HOOKS. post-checkout runs this for
+# the one worktree that `git worktree add` creates, wherever it is (T3's
+# ~/.t3/worktrees included). reference-transaction keeps origin/HEAD on the
+# stack branch, so T3 makes new worktrees from it. And the sweep rewrites a managed block in the shared info/exclude so the
 # overlay links never show as untracked, then prunes links to deleted overlay
 # files. A branch with no nx.json gets the overlay but no cache link.
 #
-# Where the hook goes depends on core.hooksPath:
+# Where a hook goes depends on core.hooksPath:
 #
-#   - not set: <git common dir>/hooks/post-checkout
+#   - not set: <git common dir>/hooks/<hook>
 #   - relative (husky sets .husky/): git looks for hooks in the worktree that
 #     runs the git command, so every worktree gets a link at
-#     <hooksPath>/post-checkout. Then `git worktree add` works from any of them.
-#   - absolute: the hook is not installed, and the sweep warns.
+#     <hooksPath>/<hook>. Then the hooks run from any of them.
+#   - absolute: the hooks are not installed, and the sweep warns.
 set -euo pipefail
 
 HERE=$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)
@@ -43,6 +44,7 @@ SHARED="$ROOT/.nx-cache"
 EXCLUDE="$COMMON/info/exclude"
 BEGIN='# >>> worktree-overlay (managed, do not edit)'
 END='# <<< worktree-overlay'
+HOOKS=(post-checkout reference-transaction)
 
 overlay_files() { (cd "$OVERLAY" && find . \( -type f -o -type l \) -printf '%P\n' | sort); }
 
@@ -82,35 +84,37 @@ link_nx_cache() {
   ln -sfn "$SHARED" "$cache"
 }
 
-# Prints the hook path relative to the worktree when core.hooksPath is relative.
-hook_rel() {
+# Prints the hooks folder relative to the worktree when core.hooksPath is relative.
+hooks_rel() {
   local hp
   hp=$(git -C "$1" config --type=path core.hooksPath 2>/dev/null) || return 1
   [ "${hp#/}" = "$hp" ] || return 1
   hp=${hp#./}
-  echo "${hp%/}/post-checkout"
+  echo "${hp%/}"
 }
 
-link_hook() {
-  local wt=$1 rel dst
-  rel=$(hook_rel "$wt") || return 0
-  dst="$wt/$rel"
-  if [ -L "$dst" ] && [ "$(readlink "$dst")" = "$HERE/post-checkout" ]; then
-    return 0
-  elif [ -e "$dst" ] || [ -L "$dst" ]; then
-    warn "$dst exists and is not ours, left alone"
-    return 0
-  fi
-  mkdir -p "$(dirname "$dst")"
-  ln -s "$HERE/post-checkout" "$dst"
-  echo "$dst: hook linked"
+link_hooks() {
+  local wt=$1 dir hook dst
+  dir=$(hooks_rel "$wt") || return 0
+  for hook in "${HOOKS[@]}"; do
+    dst="$wt/$dir/$hook"
+    if [ -L "$dst" ] && [ "$(readlink "$dst")" = "$HERE/$hook" ]; then
+      continue
+    elif [ -e "$dst" ] || [ -L "$dst" ]; then
+      warn "$dst exists and is not ours, left alone"
+      continue
+    fi
+    mkdir -p "$(dirname "$dst")"
+    ln -s "$HERE/$hook" "$dst"
+    echo "$dst: hook linked"
+  done
 }
 
 setup_worktree() {
   local wt=${1%/}
   link_overlay "$wt"
   link_nx_cache "$wt"
-  link_hook "$wt"
+  link_hooks "$wt"
 }
 
 if [ $# -gt 0 ]; then
@@ -142,24 +146,26 @@ done <<<"$previous"
   sed "\|^$BEGIN\$|,\|^$END\$|d" "$EXCLUDE"
   echo "$BEGIN"
   overlay_files | sed 's|^|/|'
-  if rel=$(hook_rel "$MAIN"); then echo "/$rel"; fi
+  if dir=$(hooks_rel "$MAIN"); then printf "/$dir/%s\n" "${HOOKS[@]}"; fi
   echo "$END"
 } >"$EXCLUDE.tmp"
 mv "$EXCLUDE.tmp" "$EXCLUDE"
 
 for wt in "${worktrees[@]}"; do setup_worktree "$wt"; done
 
-hook="$COMMON/hooks/post-checkout"
 mkdir -p "$COMMON/hooks"
-if [ -e "$hook" ] && [ ! -L "$hook" ]; then
-  warn "$hook exists and is not ours, left alone"
-elif [ "$(readlink "$hook" 2>/dev/null)" != "$HERE/post-checkout" ]; then
-  ln -sfn "$HERE/post-checkout" "$hook"
-  echo "post-checkout hook installed"
-fi
+for name in "${HOOKS[@]}"; do
+  hook="$COMMON/hooks/$name"
+  if [ -e "$hook" ] && [ ! -L "$hook" ]; then
+    warn "$hook exists and is not ours, left alone"
+  elif [ "$(readlink "$hook" 2>/dev/null)" != "$HERE/$name" ]; then
+    ln -sfn "$HERE/$name" "$hook"
+    echo "$name hook installed"
+  fi
+done
 
-if hp=$(git config --type=path core.hooksPath 2>/dev/null) && ! hook_rel "$MAIN" >/dev/null; then
-  warn "core.hooksPath is the absolute path '$hp', so the post-checkout hook will not run"
+if hp=$(git config --type=path core.hooksPath 2>/dev/null) && ! hooks_rel "$MAIN" >/dev/null; then
+  warn "core.hooksPath is the absolute path '$hp', so the hooks will not run"
 fi
 
 say "overlay: $OVERLAY ($(overlay_files | wc -l) files), ${#worktrees[@]} worktrees"

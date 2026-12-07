@@ -18,7 +18,7 @@ Work goes into four lines. Each line has a home worktree in `/home/tameem/projec
 - Work for `develop` starts in a new worktree that T3 makes from `origin/mul-local-env`. Work for a release line starts on a new branch in the home worktree of that line.
 - Make a fix in the oldest line that has the bug. Read `/home/tameem/projects/opencrvs-core/local-develop/FORWARD-MERGE.md` before you start.
 - `/home/tameem/projects/opencrvs-core/develop` holds the `.git` folder. It is not a place for work.
-- Locally, `origin/HEAD` points at `origin/mul-local-env`. Name `origin/develop` in full wherever you mean `develop`.
+- Locally, `origin/HEAD` points at `origin/mul-local-env`. Name `origin/develop` in full wherever you mean `develop`. T3 runs `git remote set-head --auto origin` and tries to set `origin/HEAD` back to `develop`. The `reference-transaction` hook from `worktree-overlay` rejects that change. The hook needs git 2.46 or newer.
 
 The T3 scheduled task "Sync local environment branches with origin" rebases each stack branch onto its upstream. It also pushes `mul-local-env` to origin. The release stack branches stay local. Leave all rebases and pushes of stack branches to the task. If a stack branch is behind its upstream, tell the user.
 

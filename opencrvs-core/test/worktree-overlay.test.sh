@@ -53,6 +53,7 @@ check "excluded: main worktree status clean" [ -z "$(git -C "$T/root/main" statu
 check "nothing linked into the root" [ ! -e "$T/root/CLAUDE.local.md" ]
 check "excluded: worktree status clean" [ -z "$(git -C "$T/root/a" status --porcelain)" ]
 check "hook installed" [ -L "$T/root/main/.git/hooks/post-checkout" ]
+check "reference-transaction hook installed" [ -L "$T/root/main/.git/hooks/reference-transaction" ]
 check "sweep is idempotent and quiet" [ -z "$(cd "$T/root/a" && "$SCRIPT" --quiet)" ]
 check "one managed exclude block after reruns" [ "$(grep -c '>>> worktree-overlay' "$T/root/main/.git/info/exclude")" = 1 ]
 teardown
@@ -81,6 +82,7 @@ git -C "$T/root/main" config core.hooksPath .husky/
 (cd "$T/root/a" && "$SCRIPT" >/dev/null)
 check "hooksPath: hook linked in main worktree" [ "$(link_of "$T/root/main/.husky/post-checkout")" = "$(readlink -f "$HERE/../bin/post-checkout")" ]
 check "hooksPath: hook linked in linked worktree" [ -L "$T/root/a/.husky/post-checkout" ]
+check "hooksPath: reference-transaction linked in linked worktree" [ -L "$T/root/a/.husky/reference-transaction" ]
 check "hooksPath: hook excluded, status clean" [ -z "$(git -C "$T/root/a" status --porcelain)" ]
 git -C "$T/root/a" worktree add -q -b h "$T/root/h" 2>/dev/null
 check "hooksPath: worktree add from a linked worktree gets overlay" [ -L "$T/root/h/CLAUDE.local.md" ]
@@ -88,6 +90,30 @@ check "hooksPath: new worktree gets the hook link too" [ -L "$T/root/h/.husky/po
 out=$(cd "$T/root/a" && "$SCRIPT" 2>&1)
 check "hooksPath: relative path gives no warning" bash -c '! grep -q hooksPath <<<"$1"' _ "$out"
 teardown
+
+# --- reference-transaction keeps origin/HEAD on the stack branch
+# Git before 2.46 does not call the hook for a symbolic ref, so skip there.
+if printf '%s\n' 2.46 "$(git --version | awk '{print $3}')" | sort -VC; then
+  setup
+  git -C "$T/seed" branch mul-local-env
+  git -C "$T/root/main" fetch -q origin
+  m=$T/root/main
+  git -C "$m" remote set-head origin mul-local-env 2>/dev/null
+  check "origin/HEAD: change to the stack branch allowed" [ "$(git -C "$m" symbolic-ref refs/remotes/origin/HEAD)" = refs/remotes/origin/mul-local-env ]
+  out=$(git -C "$m" remote set-head --auto origin 2>&1)
+  check "origin/HEAD: set-head --auto rejected" [ "$(git -C "$m" symbolic-ref refs/remotes/origin/HEAD)" = refs/remotes/origin/mul-local-env ]
+  check "origin/HEAD: rejection is explained" grep -q "origin/HEAD stays on origin/mul-local-env" <<<"$out"
+  git -C "$m" config worktree-overlay.originHead refs/remotes/origin/develop
+  git -C "$m" remote set-head origin develop 2>/dev/null
+  check "origin/HEAD: pinned branch comes from git config" [ "$(git -C "$m" symbolic-ref refs/remotes/origin/HEAD)" = refs/remotes/origin/develop ]
+  git -C "$m" remote set-head -d origin 2>/dev/null
+  check "origin/HEAD: deletion allowed" bash -c '! git -C "$1" symbolic-ref -q refs/remotes/origin/HEAD' _ "$m"
+  git -C "$T/root/a" -c user.name=t -c user.email=t@t commit -q --allow-empty -m other
+  check "other refs still change" [ "$(git -C "$T/root/a" log -1 --format=%s)" = other ]
+  teardown
+else
+  echo "skip origin/HEAD tests: git $(git --version | awk '{print $3}') is older than 2.46"
+fi
 
 # --- pnpm install runs for a new worktree only
 setup

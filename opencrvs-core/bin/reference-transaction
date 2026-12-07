@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Installed by `worktree-overlay`, at the same places as post-checkout.
+#
+# Keeps origin/HEAD on the stack branch (refs/remotes/origin/mul-local-env).
+# T3 makes new worktrees from origin/HEAD. T3 also runs
+# `git remote set-head --auto origin` every few minutes, and that command sets
+# origin/HEAD to the default branch on GitHub, which is develop. This hook
+# rejects that change.
+#
+# The hook allows a change to the pinned branch and a deletion. To pin another
+# branch, set `git config worktree-overlay.originHead refs/remotes/origin/<name>`.
+#
+# Git calls this hook for every ref change, so it does no work for other refs.
+# Git 2.46 or newer is necessary. Older git does not call this hook when it
+# changes a symbolic ref.
+[ "${1-}" = prepared ] || exit 0
+
+while read -r _old new ref; do
+  [ "$ref" = refs/remotes/origin/HEAD ] || continue
+  [[ $new =~ ^0+$ ]] && continue
+  pin=$(git config --get worktree-overlay.originHead || echo refs/remotes/origin/mul-local-env)
+  [ "$new" = "ref:$pin" ] && continue
+  echo "reference-transaction: origin/HEAD stays on ${pin#refs/remotes/}, change to '${new#ref:}' rejected" >&2
+  exit 1
+done
+exit 0
