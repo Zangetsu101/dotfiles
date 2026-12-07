@@ -21,6 +21,9 @@ Characteristics:
 - Survives internal refactors
 - Describes WHAT, not HOW
 - One logical assertion per test
+- Asserts concrete expected values over presence checks (`toBeDefined`, `length > 0`) whenever the outcome is known
+- Keeps test bodies flat—literal cases or explicit input/expected tables instead of branching or loops that derive expected values
+- Uses local default factories so each test overrides only the fields driving its expected outcome
 
 ## Bad Tests
 
@@ -39,7 +42,7 @@ Red flags:
 
 - Mocking internal collaborators
 - Testing private methods
-- Asserting on call counts/order
+- Asserting on call counts, order, or mock arguments (reserve call checks for fire-and-forget external seams whose effects cannot be read back)
 - Test breaks when refactoring without behavior change
 - Test name describes HOW not WHAT
 - Verifying through external means instead of interface

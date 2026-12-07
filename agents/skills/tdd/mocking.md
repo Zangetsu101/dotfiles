@@ -1,21 +1,21 @@
-# When to Mock
+# Test Doubles and External Seams
 
-Mock at **system boundaries** only:
+Run owned collaborators for real across the seam. Substitute only **external seams**—third-party APIs, network, databases, clock, randomness, and filesystem—in this order of preference:
 
-- External APIs (payment, email, etc.)
-- Databases (sometimes - prefer test DB)
-- Time/randomness
-- File system (sometimes)
+1. **Local stand-in** (test DB, temp directory, local HTTP server / MSW)
+2. **In-memory fake** — when a fake implements non-trivial semantics (filtering, ordering, concurrency, error modes), back it with a contract suite run against both the fake and the real adapter
+3. **Stub or mock** — last resort for true external seams without a practical stand-in or fake
 
-Don't mock:
+## When a test needs too many doubles
 
-- Your own classes/modules
-- Internal collaborators
-- Anything you control
+Substituting more than two external seams to test one behavior signals a seam or design problem, not a mocking problem. Stop and reshape before stacking doubles:
 
-## Designing for Mockability
+- **Tangled logic and I/O:** extract decision logic into a pure module testable with zero doubles, leaving a thin I/O shell.
+- **Wrong layer:** move the test to a deeper seam backed by real collaborators or a local stand-in.
 
-At system boundaries, design interfaces that are easy to mock:
+## Designing external seams for substitution
+
+At external seams, design interfaces that accept a stand-in, fake, or mock cleanly:
 
 **1. Use dependency injection**
 
