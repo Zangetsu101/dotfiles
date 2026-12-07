@@ -72,7 +72,7 @@ Spec reviewer prompt:
 
 Always dispatch the Standards reviewer. Dispatch the Spec reviewer only when a spec is available. When both apply, dispatch them in parallel.
 
-Give each axis its own fresh subagent whose only context is its prompt, so that the two reviews stay independent and each judges only the diff and the sources that its prompt names.
+Give each axis its own fresh subagent whose only context is its prompt, so that the two reviews stay independent and each judges only the diff and the sources that its prompt names. If you cannot dispatch an independent subagent, stop and report the block to the user rather than reviewing inline.
 
 ### 5. Aggregate
 
