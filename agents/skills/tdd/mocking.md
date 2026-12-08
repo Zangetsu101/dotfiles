@@ -8,7 +8,7 @@ Run owned collaborators for real across the seam. Substitute only **external sea
 
 ## When a test needs too many doubles
 
-Substituting more than two external seams to test one behavior signals a seam or design problem, not a mocking problem. Stop and reshape before stacking doubles:
+Substituting more than two domain seams (excluding platform shims required by the test runner) to test one behavior signals a seam or design problem, not a mocking problem. Stop and reshape before stacking doubles:
 
 - **Tangled logic and I/O:** extract decision logic into a pure module testable with zero doubles, leaving a thin I/O shell.
 - **Wrong layer:** move the test to a deeper seam backed by real collaborators or a local stand-in.

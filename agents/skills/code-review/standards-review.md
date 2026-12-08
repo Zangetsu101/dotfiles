@@ -36,7 +36,7 @@ Treat every smell as a labelled judgement call, never a hard violation. Match ea
 
 Apply to every added or modified test in the diff; skip when the diff touches no tests. Treat every smell as a labelled judgement call, never a hard violation. Match each as *what it is* → *response*:
 
-- **Mock Explosion**: a test substitutes several external seams (typically more than two) to exercise one behavior. → Extract decision logic into a pure module testable without doubles, or move the test to a deeper seam backed by real collaborators or a local stand-in.
+- **Mock Explosion**: a test substitutes several domain seams or owned collaborators (typically more than two, excluding platform shims required by the test runner) to exercise one behavior. → Extract decision logic into a pure module testable without doubles, or move the test to a deeper seam backed by real collaborators or a local stand-in.
 - **Spy Coupling**: assertions verify call counts, call order, or mock arguments instead of observable outputs or state read back through the interface. → Assert the observable outcome; keep call checks only for fire-and-forget external seams whose effects cannot be read back.
 - **Weak Assertion**: a test checks only presence, truthiness, or non-empty shape when a concrete expected outcome is known. → Assert the exact observable value or state change so a subtle break turns the test red.
 - **Test Logic**: a test body branches or loops to derive expected values. → Replace with flat, literal cases or an explicit input/expected table.
