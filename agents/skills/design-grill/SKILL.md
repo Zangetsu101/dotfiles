@@ -11,4 +11,4 @@ description: Refine UI designs through interactive HTML variations and follow-up
 4. Carry each answer into the next round. Move from broad directions to details, support combinations of options, and settle the current branch before moving to the next screen.
 5. Finish when the design tree is settled and remaining questions are answered or explicitly deferred. Save the round files, final HTML prototype, and `decisions.md` (settled choices and deferred items) under `<local-notes-folder>/<topic>/` when the repo has a local notes folder configured, or a temporary directory otherwise, and link the final prototype.
 
-For React loading, errors, retries, or transitions, consult [suspense-screen-design](../suspense-screen-design/SKILL.md). Show its unresolved product choices as interactive states in the prototypes.
+When the grill reaches loading, error, retry, or transition states for a React screen, load [suspense-screen-design](../suspense-screen-design/SKILL.md) for that round and surface its unresolved product choices as interactive states in the prototype.
