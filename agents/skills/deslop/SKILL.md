@@ -1,23 +1,24 @@
 ---
 name: deslop
 source: https://github.com/cursor/plugins/blob/main/cursor-team-kit/skills/deslop/SKILL.md
-description: Remove AI-generated code slop and clean up code style
+description: "Clean a branch diff before committing. Use when the implement skill calls for it, or when the user asks to deslop or clean up a diff."
 ---
 
-# Remove AI code slop
+# Deslop
 
-Check the diff against main and remove AI-generated slop introduced in the branch.
+Inspect every changed hunk against the branch's base commit (the commit before this work) and clean each slop issue introduced in the diff.
 
-## Focus Areas
+## What to clean
 
-- Extra comments that are unnecessary or inconsistent with local style
-- Defensive checks or try/catch blocks that are abnormal for trusted code paths
-- Casts to `any` used only to bypass type issues
-- Deeply nested code that should be simplified with early returns
-- Other patterns inconsistent with the file and surrounding codebase
+- Unused exports, dead code, and unreachable branches
+- Redundant checks, defensive guards, or `try`/`catch` blocks abnormal for trusted paths
+- Duplicated logic, repeated lookups, or confusing/colliding names
+- Unnecessary comments that restate the code or break local style
+- Deep nesting that flattens with early returns, or patterns inconsistent with surrounding files
 
-## Guardrails
+## Rules
 
 - Keep behavior unchanged unless fixing a clear bug.
-- Prefer minimal, focused edits over broad rewrites.
-- Keep the final summary concise (1-3 sentences).
+- Make minimal, focused edits rather than broad rewrites.
+
+Done when every changed hunk has been checked and cleaned (or confirmed clean). Summarize what you removed in 1-2 sentences, or state that the diff was clean.
