@@ -100,7 +100,8 @@ Put machine-specific tmux settings in `tmux/tmux.local.conf`; the shared tmux
 configuration sources this gitignored file when present.
 
 Put machine-specific GitHub App overrides (e.g., `{"scope": "always"}` for a
-dedicated bot machine instead of the default `"t3-only"`) in
+dedicated bot machine, or `{"ghScope": "always"}` to keep terminal `git`
+personal while `gh` always uses the bot) in
 `~/.config/github-app/config.local.json`, and keep `private-key.pem` (`chmod 600`)
 strictly local to each machine.
 

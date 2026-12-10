@@ -6,7 +6,7 @@ source "$(dirname "$self_real")/common.sh"
 
 REAL_GIT="$(find_real_bin git "$self_real" /usr/bin/git)"
 
-if ! should_use_bot_scope; then
+if ! should_use_bot_scope git; then
   exec "$REAL_GIT" "$@"
 fi
 
