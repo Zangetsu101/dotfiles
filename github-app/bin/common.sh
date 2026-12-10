@@ -30,7 +30,10 @@ find_real_bin() {
 }
 
 should_use_bot_scope() {
-  if [[ -n "${T3CODE_THREAD_ID:-}" ]]; then
+  if [[ -n "${T3CODE_THREAD_ID:-}${T3CODE_DESKTOP_HOST_SCOPE:-}" ]]; then
+    return 0
+  fi
+  if [[ -r /proc/self/cgroup ]] && grep -qi 't3code' /proc/self/cgroup 2>/dev/null; then
     return 0
   fi
   local local_cfg="${XDG_CONFIG_HOME:-$HOME/.config}/github-app/config.local.json"
