@@ -1,7 +1,7 @@
 ---
 name: writing-for-agents
 source: https://github.com/mattpocock/skills/tree/main/skills/productivity/writing-for-agents
-description: Use before creating, editing, or reviewing a skill, AGENTS.md, CLAUDE.md, tool metadata, or any document they point to.
+description: Use before creating, editing, or reviewing a skill, AGENTS.md, CLAUDE.md, tool metadata, a document they point to, or a brief for a subagent or thread.
 ---
 
 When working on a skill, read [`SKILL-MECHANICS.md`](SKILL-MECHANICS.md) for invocation choice, splitting by invocation, and router skills.
