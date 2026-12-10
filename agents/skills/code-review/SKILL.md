@@ -22,6 +22,8 @@ Record the mode and commands for both reviewers:
 - **Committed**: resolve the fixed point with `git rev-parse <fixed-point>`. Diff: `git diff <fixed-point>...HEAD`. Commits: `git log <fixed-point>..HEAD --format='%h %s%n%n%b'`.
 - **Staged**: diff: `git diff --cached HEAD`. Commit list: `none; uncommitted changes`. Only staged changes are in scope, including staged additions and deletions. Read index contents with `git show :<path>` when inspecting the reviewed version of a file; working-tree contents may include unstaged changes.
 
+In a git worktree (`test -f .git`), sandboxed reviewers cannot follow `.git` into the backing repo: write the diff and commit list to files accessible to the reviewers (such as the session scratch directory) and pass those paths in place of `git` commands.
+
 Confirm the selected diff is non-empty. Stop on a bad ref or empty diff.
 
 ### 2. Identify the spec source
@@ -64,11 +66,11 @@ Resolve `standards-review.md` and `spec-review.md` relative to this skill's dire
 
 Standards reviewer prompt:
 
-> You are the Standards reviewer. Carry out this review directly. Read `<absolute-standards-review-path>` and follow it. Review mode: `<mode>`. File-version instructions: `<instructions from step 1>`. Diff command: `<diff-command>`. Commit list: `<commit-command or "none; uncommitted changes">`. The standards sources and their scopes are: `<absolute paths and scopes, or "none found">`. `<carry-over rule from step 3a>`
+> You are the Standards reviewer. Carry out this review directly. Read `<absolute-standards-review-path>` and follow it. Review mode: `<mode>`. File-version instructions: `<instructions from step 1>`. Diff: `<command or file path>`. Commit list: `<command, file path, or "none; uncommitted changes">`. The standards sources and their scopes are: `<absolute paths and scopes, or "none found">`. `<carry-over rule from step 3a>`
 
 Spec reviewer prompt:
 
-> You are the Spec reviewer. Carry out this review directly. Read `<absolute-spec-review-path>` and follow it. Review mode: `<mode>`. File-version instructions: `<instructions from step 1>`. Diff command: `<diff-command>`. Commit list: `<commit-command or "none; uncommitted changes">`. The originating spec is at `<path>` / has these fetched contents: `<contents>`. `<carry-over rule from step 3a>`
+> You are the Spec reviewer. Carry out this review directly. Read `<absolute-spec-review-path>` and follow it. Review mode: `<mode>`. File-version instructions: `<instructions from step 1>`. Diff: `<command or file path>`. Commit list: `<command, file path, or "none; uncommitted changes">`. The originating spec is at `<path>` / has these fetched contents: `<contents>`. `<carry-over rule from step 3a>`
 
 Always dispatch the Standards reviewer. Dispatch the Spec reviewer only when a spec is available. When both apply, dispatch them in parallel.
 
