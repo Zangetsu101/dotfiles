@@ -1,5 +1,6 @@
 .scratch
 bash/bashrc.local
 git/config.local
+tmux/tmux.local.conf
 agents/skills/synced/
 nvim/lua/config/local/

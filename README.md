@@ -87,4 +87,7 @@ the shared Bash configuration loads this gitignored file when present.
 Put machine-specific Git settings in `git/config.local`; the shared Git
 configuration includes this gitignored file when present.
 
+Put machine-specific tmux settings in `tmux/tmux.local.conf`; the shared tmux
+configuration sources this gitignored file when present.
+
 > `claude/skills` and `gemini/config/skills` are symlinks to `agents/skills/`, so Claude Code, Gemini/Antigravity, and any other agent share the same skills.
