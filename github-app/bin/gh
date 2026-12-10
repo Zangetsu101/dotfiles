@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+self_real="$(readlink -f "$0")"
+source "$(dirname "$self_real")/common.sh"
+
+REAL_GH="$(find_real_bin gh "$self_real" "$HOME/.local/share/mise/shims/gh" /usr/bin/gh)"
+
+if ! should_use_bot_scope; then
+  exec "$REAL_GH" "$@"
+fi
+
+if [[ "${1:-}" == "auth" && "${2:-}" == "logout" ]]; then
+  exec "$REAL_GH" "$@"
+fi
+
+HELPER="$(find_token_helper "$self_real")"
+
+if [[ -z "${GH_TOKEN:-}" && -z "${GITHUB_TOKEN:-}" ]]; then
+  owner=""
+  repo_arg=""
+
+  args=("$@")
+  for ((i = 0; i < ${#args[@]}; i++)); do
+    arg="${args[$i]}"
+    case "$arg" in
+      -R|--repo)
+        if (( i + 1 < ${#args[@]} )); then
+          repo_arg="${args[$((i + 1))]}"
+        fi
+        ;;
+      -R=*)
+        repo_arg="${arg#-R=}"
+        ;;
+      --repo=*)
+        repo_arg="${arg#--repo=}"
+        ;;
+    esac
+  done
+
+  extract_owner() {
+    local raw="$1"
+    raw="${raw#https://github.com/}"
+    raw="${raw#http://github.com/}"
+    raw="${raw#ssh://git@github.com/}"
+    raw="${raw#git@github.com:}"
+    raw="${raw#github.com/}"
+    raw="${raw#/}"
+    if [[ "$raw" == */* ]]; then
+      printf '%s' "${raw%%/*}"
+    fi
+  }
+
+  if [[ -n "$repo_arg" ]]; then
+    owner="$(extract_owner "$repo_arg")"
+  fi
+
+  if [[ -z "$owner" ]]; then
+    if remote_url="$(git remote get-url origin 2>/dev/null)"; then
+      owner="$(extract_owner "$remote_url")"
+    fi
+  fi
+
+  if [[ -n "$owner" ]]; then
+    GH_TOKEN="$("$HELPER" token --owner "$owner")"
+  else
+    GH_TOKEN="$("$HELPER" token)"
+  fi
+  export GH_TOKEN
+fi
+
+exec "$REAL_GH" "$@"

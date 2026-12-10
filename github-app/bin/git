@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+self_real="$(readlink -f "$0")"
+source "$(dirname "$self_real")/common.sh"
+
+REAL_GIT="$(find_real_bin git "$self_real" /usr/bin/git)"
+
+if ! should_use_bot_scope; then
+  exec "$REAL_GIT" "$@"
+fi
+
+HELPER="$(find_token_helper "$self_real")"
+mapfile -t bot_id < <("$HELPER" identity)
+BOT_NAME="${bot_id[0]}"
+BOT_EMAIL="${bot_id[1]}"
+
+count="${GIT_CONFIG_COUNT:-0}"
+add_cfg() {
+  export "GIT_CONFIG_KEY_${count}=$1"
+  export "GIT_CONFIG_VALUE_${count}=$2"
+  count=$((count + 1))
+}
+
+add_cfg "user.name" "$BOT_NAME"
+add_cfg "user.email" "$BOT_EMAIL"
+add_cfg "url.https://github.com/.insteadOf" "git@github.com:"
+add_cfg "url.https://github.com/.insteadOf" "ssh://git@github.com/"
+add_cfg "credential.https://github.com.useHttpPath" "true"
+add_cfg "credential.https://github.com.helper" ""
+add_cfg "credential.https://github.com.helper" "$HELPER git-credential"
+export GIT_CONFIG_COUNT="$count"
+
+exec "$REAL_GIT" "$@"

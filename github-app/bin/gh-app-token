@@ -1,0 +1,247 @@
+#!/usr/bin/env python3
+"""Zero-dependency GitHub App installation token & Git credential helper."""
+
+import argparse
+import base64
+import datetime
+import json
+import os
+import pathlib
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.error
+import urllib.request
+
+CONFIG_DIR = pathlib.Path(os.environ.get("XDG_CONFIG_HOME") or (pathlib.Path.home() / ".config")) / "github-app"
+CACHE_DIR = pathlib.Path(os.environ.get("XDG_CACHE_HOME") or (pathlib.Path.home() / ".cache")) / "github-app"
+INSTALLATIONS_TTL_SECONDS = 300
+TOKEN_REFRESH_BUFFER_SECONDS = 300
+GITHUB_API = "https://api.github.com"
+
+
+def b64url(data: bytes) -> str:
+    return base64.urlsafe_b64encode(data).rstrip(b"=").decode("ascii")
+
+
+def load_config() -> dict:
+    cfg: dict = {}
+    for name in ("config.json", "config.local.json"):
+        path = CONFIG_DIR / name
+        if path.exists():
+            with path.open("r", encoding="utf-8") as f:
+                cfg.update(json.load(f))
+    if not cfg.get("appId"):
+        raise RuntimeError(f"Missing appId in {CONFIG_DIR / 'config.json'}")
+    key_path = cfg.get("privateKeyPath") or str(CONFIG_DIR / "private-key.pem")
+    cfg["privateKeyPath"] = os.path.expanduser(key_path)
+    return cfg
+
+
+def ensure_cache_dir() -> None:
+    CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    os.chmod(CACHE_DIR, 0o700)
+
+
+def atomic_write_json(path: pathlib.Path, payload: dict) -> None:
+    ensure_cache_dir()
+    fd, tmp_name = tempfile.mkstemp(prefix=".tmp-", dir=str(CACHE_DIR))
+    try:
+        os.chmod(fd, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump(payload, f)
+        os.replace(tmp_name, path)
+        os.chmod(path, 0o600)
+    except Exception:
+        try:
+            os.unlink(tmp_name)
+        except OSError:
+            pass
+        raise
+
+
+def find_openssl() -> str:
+    return shutil.which("openssl") or "/usr/bin/openssl"
+
+
+def make_jwt(app_id: str, private_key_path: str) -> str:
+    if not pathlib.Path(private_key_path).is_file():
+        raise RuntimeError(f"Private key not found at {private_key_path}")
+    now = int(time.time())
+    header = b64url(json.dumps({"alg": "RS256", "typ": "JWT"}, separators=(",", ":")).encode("utf-8"))
+    payload = b64url(
+        json.dumps(
+            {"iat": now - 60, "exp": now + 540, "iss": str(app_id)},
+            separators=(",", ":"),
+        ).encode("utf-8")
+    )
+    signing_input = f"{header}.{payload}".encode("ascii")
+    proc = subprocess.run(
+        [find_openssl(), "dgst", "-sha256", "-sign", private_key_path],
+        input=signing_input,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        check=True,
+    )
+    return f"{header}.{payload}.{b64url(proc.stdout)}"
+
+
+def github_request(method: str, path: str, bearer: str) -> object:
+    req = urllib.request.Request(
+        f"{GITHUB_API}{path}",
+        method=method,
+        headers={
+            "Authorization": f"Bearer {bearer}",
+            "Accept": "application/vnd.github+json",
+            "X-GitHub-Api-Version": "2022-11-28",
+            "User-Agent": "gh-app-token-helper",
+        },
+    )
+    with urllib.request.urlopen(req, timeout=20) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+
+
+def fetch_installations(cfg: dict, force_refresh: bool = False) -> list:
+    cache_path = CACHE_DIR / "installations.json"
+    now = time.time()
+    if not force_refresh and cache_path.exists():
+        try:
+            cached = json.loads(cache_path.read_text(encoding="utf-8"))
+            if now - cached.get("fetched_at", 0) < INSTALLATIONS_TTL_SECONDS:
+                return cached.get("installations", [])
+        except Exception:
+            pass
+
+    jwt_token = make_jwt(cfg["appId"], cfg["privateKeyPath"])
+    installations = github_request("GET", "/app/installations?per_page=100", jwt_token)
+    slim = [
+        {
+            "id": item["id"],
+            "login": item["account"]["login"],
+        }
+        for item in installations
+    ]
+    atomic_write_json(cache_path, {"fetched_at": now, "installations": slim})
+    return slim
+
+
+def resolve_installation_id(cfg: dict, owner: str) -> tuple[int, str]:
+    target = (owner or cfg.get("defaultOwner") or "").strip().lower()
+    for force in (False, True):
+        installations = fetch_installations(cfg, force_refresh=force)
+        if not installations:
+            raise RuntimeError("GitHub App has no installations.")
+        if target:
+            for item in installations:
+                if item["login"].lower() == target:
+                    return int(item["id"]), item["login"]
+        elif len(installations) == 1:
+            return int(installations[0]["id"]), installations[0]["login"]
+    raise RuntimeError(f"GitHub App is not installed on account/org '{owner}'.")
+
+
+def parse_iso_utc(ts: str) -> float:
+    return datetime.datetime.fromisoformat(ts.replace("Z", "+00:00")).timestamp()
+
+
+def get_installation_token(owner: str | None = None) -> str:
+    cfg = load_config()
+    eff_owner = (owner or cfg.get("defaultOwner") or "").strip()
+    inst_id, canonical_login = resolve_installation_id(cfg, eff_owner)
+    safe_key = "".join(c if c.isalnum() or c in "._-" else "_" for c in canonical_login.lower())
+    cache_path = CACHE_DIR / f"token-{safe_key}.json"
+    now = time.time()
+
+    if cache_path.exists():
+        try:
+            cached = json.loads(cache_path.read_text(encoding="utf-8"))
+            if (
+                cached.get("installation_id") == inst_id
+                and cached.get("expires_at_ts", 0) - now > TOKEN_REFRESH_BUFFER_SECONDS
+                and cached.get("token")
+            ):
+                return cached["token"]
+        except Exception:
+            pass
+
+    jwt_token = make_jwt(cfg["appId"], cfg["privateKeyPath"])
+    data = github_request("POST", f"/app/installations/{inst_id}/access_tokens", jwt_token)
+    token = data["token"]
+    expires_at_ts = parse_iso_utc(data["expires_at"])
+    atomic_write_json(
+        cache_path,
+        {
+            "installation_id": inst_id,
+            "owner": canonical_login,
+            "token": token,
+            "expires_at": data["expires_at"],
+            "expires_at_ts": expires_at_ts,
+        },
+    )
+    return token
+
+
+def cmd_git_credential(action: str) -> int:
+    if action != "get":
+        return 0
+    attrs: dict[str, str] = {}
+    for line in sys.stdin:
+        line = line.rstrip("\r\n")
+        if not line:
+            break
+        if "=" in line:
+            k, v = line.split("=", 1)
+            attrs[k] = v
+
+    if attrs.get("protocol") != "https" or attrs.get("host") != "github.com":
+        return 0
+
+    path = attrs.get("path", "").lstrip("/")
+    owner = path.split("/", 1)[0] if "/" in path else (path.removesuffix(".git") if path else None)
+    token = get_installation_token(owner or None)
+    sys.stdout.write(f"username=x-access-token\npassword={token}\n")
+    return 0
+
+
+def cmd_identity() -> int:
+    cfg = load_config()
+    slug = cfg["slug"]
+    bot_id = cfg["botUserId"]
+    sys.stdout.write(f"{slug}[bot]\n{bot_id}+{slug}[bot]@users.noreply.github.com\n")
+    return 0
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(prog="gh-app-token")
+    sub = parser.add_subparsers(dest="cmd", required=True)
+
+    p_tok = sub.add_parser("token")
+    p_tok.add_argument("--owner", default=None)
+
+    p_cred = sub.add_parser("git-credential")
+    p_cred.add_argument("action", choices=["get", "store", "erase"])
+
+    sub.add_parser("identity")
+
+    args = parser.parse_args()
+    try:
+        if args.cmd == "token":
+            sys.stdout.write(get_installation_token(args.owner) + "\n")
+            return 0
+        if args.cmd == "git-credential":
+            return cmd_git_credential(args.action)
+        if args.cmd == "identity":
+            return cmd_identity()
+    except urllib.error.HTTPError as e:
+        sys.stderr.write(f"gh-app-token: GitHub API error {e.code}\n")
+        return 1
+    except Exception as e:
+        sys.stderr.write(f"gh-app-token: {e}\n")
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

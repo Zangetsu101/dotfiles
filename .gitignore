@@ -4,3 +4,5 @@ git/config.local
 tmux/tmux.local.conf
 agents/skills/synced/
 nvim/lua/config/local/
+github-app/config.local.json
+github-app/*.pem

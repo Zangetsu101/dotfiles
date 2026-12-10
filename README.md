@@ -8,6 +8,7 @@
 | Alacritty             | `alacritty/`             |
 | Starship              | `starship/starship.toml` |
 | Git                   | `git/`                   |
+| GitHub App (bot)      | `github-app/`            |
 | Claude Code           | `claude/`                |
 | Gemini / Antigravity  | `gemini/`                |
 | Pi                    | `pi/agent/`              |
@@ -60,6 +61,14 @@ ln -s ~/.dotfiles/nvim ~/.config/nvim
 ln -s ~/.dotfiles/alacritty ~/.config/alacritty
 ln -s ~/.dotfiles/starship/starship.toml ~/.config/starship.toml
 ln -s ~/.dotfiles/git ~/.config/git
+mkdir -p ~/.config/github-app ~/.local/bin && chmod 700 ~/.config/github-app
+ln -sf ~/.dotfiles/github-app/config.json ~/.config/github-app/config.json
+ln -sf ~/.dotfiles/github-app/bin/gh-app-token ~/.local/bin/gh-app-token
+ln -sf ~/.dotfiles/github-app/bin/git ~/.local/bin/git
+ln -sf ~/.dotfiles/github-app/bin/gh ~/.local/bin/gh
+# On WSL/non-login shells where /usr/bin precedes ~/.local/bin, also symlink into /usr/local/bin:
+# sudo ln -sf ~/.local/bin/git /usr/local/bin/git && sudo ln -sf ~/.local/bin/gh /usr/local/bin/gh
+# Then drop a per-machine private key at ~/.config/github-app/private-key.pem (chmod 600).
 ln -s ~/.dotfiles/pi/agent/* ~/.pi/agent/
 ln -s ~/.dotfiles/claude/* ~/.claude/
 ln -s ~/.dotfiles/gemini/GEMINI.md ~/.gemini/GEMINI.md
@@ -89,5 +98,10 @@ configuration includes this gitignored file when present.
 
 Put machine-specific tmux settings in `tmux/tmux.local.conf`; the shared tmux
 configuration sources this gitignored file when present.
+
+Put machine-specific GitHub App overrides (e.g., `{"scope": "always"}` for a
+dedicated bot machine instead of the default `"t3-only"`) in
+`~/.config/github-app/config.local.json`, and keep `private-key.pem` (`chmod 600`)
+strictly local to each machine.
 
 > `claude/skills` and `gemini/config/skills` are symlinks to `agents/skills/`, so Claude Code, Gemini/Antigravity, and any other agent share the same skills.
