@@ -6,7 +6,7 @@ source "$(dirname "$self_real")/common.sh"
 
 REAL_GH="$(find_real_bin gh "$self_real" "$HOME/.local/share/mise/shims/gh" /usr/bin/gh)"
 
-if ! should_use_bot_scope; then
+if ! should_use_bot_scope gh; then
   exec "$REAL_GH" "$@"
 fi
 

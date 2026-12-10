@@ -30,14 +30,16 @@ find_real_bin() {
 }
 
 should_use_bot_scope() {
-  if [[ -n "${T3CODE_THREAD_ID:-}${T3CODE_DESKTOP_HOST_SCOPE:-}" ]]; then
-    return 0
-  fi
-  if [[ -r /proc/self/cgroup ]] && grep -qi 't3code' /proc/self/cgroup 2>/dev/null; then
+  local tool="${1:-}"
+  if [[ -n "${T3CODE_THREAD_ID:-}" ]]; then
     return 0
   fi
   local local_cfg="${XDG_CONFIG_HOME:-$HOME/.config}/github-app/config.local.json"
-  [[ -f "$local_cfg" ]] && grep -q '"scope"[[:space:]]*:[[:space:]]*"always"' "$local_cfg" 2>/dev/null
+  if [[ ! -f "$local_cfg" ]]; then
+    return 1
+  fi
+  grep -q '"scope"[[:space:]]*:[[:space:]]*"always"' "$local_cfg" 2>/dev/null \
+    || { [[ -n "$tool" ]] && grep -q "\"${tool}Scope\"[[:space:]]*:[[:space:]]*\"always\"" "$local_cfg" 2>/dev/null; }
 }
 
 find_token_helper() {
