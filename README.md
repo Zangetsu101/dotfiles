@@ -66,9 +66,8 @@ ln -sf ~/.dotfiles/github-app/config.json ~/.config/github-app/config.json
 ln -sf ~/.dotfiles/github-app/bin/gh-app-token ~/.local/bin/gh-app-token
 ln -sf ~/.dotfiles/github-app/bin/git ~/.local/bin/git
 ln -sf ~/.dotfiles/github-app/bin/gh ~/.local/bin/gh
-# On WSL/non-login shells where /usr/bin precedes ~/.local/bin, also symlink into /usr/local/bin:
-# sudo ln -sf ~/.local/bin/git /usr/local/bin/git && sudo ln -sf ~/.local/bin/gh /usr/local/bin/gh
-# Then drop a per-machine private key at ~/.config/github-app/private-key.pem (chmod 600).
+sudo ln -sf ~/.local/bin/git /usr/local/bin/git
+sudo ln -sf ~/.local/bin/gh /usr/local/bin/gh
 ln -s ~/.dotfiles/pi/agent/* ~/.pi/agent/
 ln -s ~/.dotfiles/claude/* ~/.claude/
 ln -s ~/.dotfiles/gemini/GEMINI.md ~/.gemini/GEMINI.md
@@ -99,10 +98,32 @@ configuration includes this gitignored file when present.
 Put machine-specific tmux settings in `tmux/tmux.local.conf`; the shared tmux
 configuration sources this gitignored file when present.
 
-Put machine-specific GitHub App overrides (e.g., `{"scope": "always"}` for a
-dedicated bot machine, or `{"ghScope": "always"}` to keep terminal `git`
-personal while `gh` always uses the bot) in
-`~/.config/github-app/config.local.json`, and keep `private-key.pem` (`chmod 600`)
-strictly local to each machine.
+### GitHub App (bot)
+
+The `git` and `gh` wrappers in `github-app/bin/` use the bot's installation
+token. Read this section before you run the GitHub App lines in the setup block.
+
+- **Dependencies:** `gh-app-token` needs `python3` and `openssl`. Install `gh`
+  from [GitHub's apt repository](https://github.com/cli/cli/blob/trunk/docs/install_linux.md).
+  The wrapper runs the first real `gh` after itself on `PATH`, which is usually
+  `/usr/bin/gh`. Ubuntu's own `gh` package is old.
+- **Existing binaries:** `ln -sf` replaces files without a warning. Before you
+  link the wrappers, move any real `git` or `gh` binary out of `~/.local/bin`
+  and `/usr/local/bin`.
+- **Links in `/usr/local/bin`:** the T3 Code server's `PATH` has `/usr/local/bin`
+  before `~/.local/bin`. Without these links, the server does not use the wrappers.
+- **Private key:** put the key at `~/.config/github-app/private-key.pem`
+  (`chmod 600`). Keep it only on the local machine.
+- **Scope:** the default `"t3-only"` scope uses the bot only in T3 Code agent
+  threads (`T3CODE_THREAD_ID` is set). Put overrides in
+  `~/.config/github-app/config.local.json`:
+  - `{"ghScope": "always"}`: `gh` always uses the bot, which includes the
+    T3 Code server. `git` uses the bot only in agent threads.
+  - `{"scope": "always"}`: `git` and `gh` always use the bot. Use this on a
+    dedicated bot machine.
+- **Check:** run `gh api /installation/repositories` from an agent thread. It
+  lists the repositories that the bot can access. `gh api /app` always fails
+  through the wrapper, because that endpoint needs an app JWT, not an
+  installation token.
 
 > `claude/skills` and `gemini/config/skills` are symlinks to `agents/skills/`, so Claude Code, Gemini/Antigravity, and any other agent share the same skills.
