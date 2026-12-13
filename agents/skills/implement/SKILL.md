@@ -26,17 +26,11 @@ Use /tdd where possible, at pre-agreed seams. Run typechecking and single test f
 
 This step is done when the full test suite passes.
 
-## 4. Check mutation coverage
-
-Do this step when you changed logic or its behavioral tests. Look for an existing mutation-testing command, and run it against the changed logic. For each surviving mutation that shows missing behavioral coverage, add a test.
-
-This step is done when you have the scope, the results, and the unresolved gaps for the report. If a focused run is unavailable or impractical, record why you skipped it.
-
-## 5. Clean and commit
+## 4. Clean and commit
 
 Use /deslop to clean the diff, and rerun the affected checks after its edits. Collect the after evidence. Commit the cleaned work to the current branch.
 
-## 6. Review
+## 5. Review
 
 Review the committed work in rounds. Each axis of /code-review runs its own rounds, and every axis starts open. Every round uses the same fixed point, which is the commit before your work. In each round:
 
@@ -50,10 +44,9 @@ Stop when all axes are closed.
 
 This step is done when each finding from every round is fixed or is recorded for the report with a one-line reason for the skip.
 
-## 7. Report
+## 6. Report
 
 In your final reply, give:
 
 - the before and after evidence;
-- the mutation-testing scope, results, and unresolved gaps, or why you skipped it;
 - each skipped finding with its reason, and the objection for each contested skip.
