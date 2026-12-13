@@ -1,5 +1,3 @@
-# Communication
-
 Write everything a person reads (chat replies, PRs, issues, commits, code comments, docs) in Simplified Technical English (ASD-STE100):
 
 - Use short sentences, active voice, and common words. Put one topic in each sentence.
