@@ -9,7 +9,7 @@ The caller supplies:
 - the review mode, file-version instructions, full diff (command or file path), and commit list (command, file path, or `none; uncommitted changes`);
 - the absolute standards-source paths and their scopes, including global standards and applicable repository instructions.
 
-Read every supplied standards source, then inspect the complete diff and every commit in the supplied range, if any. Follow the supplied file-version instructions. For staged mode, skip commit-message checks. Apply each rule only within its scope. Documented standards override these baselines; repository rules override global standards; narrower directory rules override broader rules within their scope. Skip checks already enforced by tooling.
+Read every supplied standards source, then inspect the complete diff and every commit in the supplied range, if any. Follow the supplied file-version instructions. For staged mode, skip commit-message checks. Leave test quality to the Tests reviewer. Apply each rule only within its scope. Documented standards override these baselines; repository rules override global standards; narrower directory rules override broader rules within their scope. Skip checks already enforced by tooling.
 
 ## Commit-message baseline
 
@@ -32,18 +32,6 @@ Treat every smell as a labelled judgement call, never a hard violation. Match ea
 - **Middle Man**: a class or function mostly delegates onward. → Remove it and call the real target directly.
 - **Refused Bequest**: a subclass or implementer ignores or overrides most inherited behavior. → Prefer composition.
 
-## Test-smell baseline
-
-Apply to every added or modified test in the diff; skip when the diff touches no tests. Treat every smell as a labelled judgement call, never a hard violation. Match each as *what it is* → *response*:
-
-- **Mock Explosion**: a test substitutes several domain seams or owned collaborators (typically more than two, excluding platform shims required by the test runner) to exercise one behavior. → Extract decision logic into a pure module testable without doubles, or move the test to a deeper seam backed by real collaborators or a local stand-in.
-- **Spy Coupling**: assertions verify call counts, call order, or mock arguments instead of observable outputs or state read back through the interface. → Assert the observable outcome; keep call checks only for fire-and-forget external seams whose effects cannot be read back.
-- **Weak Assertion**: a test checks only presence, truthiness, or non-empty shape when a concrete expected outcome is known. → Assert the exact observable value or state change so a subtle break turns the test red.
-- **Test Logic**: a test body branches or loops to derive expected values. → Replace with flat, literal cases or an explicit input/expected table.
-- **Setup Bloat**: sprawling inline fixtures obscure which inputs drive the expected outcome. → Use a local factory with defaults and override only the fields relevant to the assertion.
-- **Redundant Layering**: shallow tests re-verify internal helpers already covered through a deeper seam, or assert static types and framework guarantees. → Delete the redundant test and keep coverage at the deeper seam.
-- **Fake Drift**: a newly added or changed in-memory fake implements non-trivial semantics (filtering, ordering, concurrency, error modes) without a contract suite shared with the real adapter. → Run the same contract tests against both the fake and the real adapter.
-
 ## Comment baseline
 
 Treat comment and suppression findings as judgement calls unless a repository standard makes them hard violations.
@@ -59,14 +47,13 @@ An explanation of intent alone does not justify a comment. Identify the external
 
 ## Output
 
-Your axis is conformity: documented standards, smells, test quality, comments, and commit messages. Leave feature correctness to the Spec reviewer.
+Your axis is conformity: documented coding standards, smells, comments, and commit messages. Leave test quality to the Tests reviewer and feature correctness to the Spec reviewer.
 
-Report these five sections, in this order, by file and hunk where relevant. Write `none found` under a section that has no findings.
+Report these four sections, in this order, by file and hunk where relevant. Write `none found` under a section that has no findings.
 
 1. **Standards**: every documented-standard violation, citing the standards file and rule. Identify commit-message violations by commit hash and subject.
 2. **Commit messages**: every quality finding, citing the commit hash and subject and suggesting a concise replacement.
 3. **Smells**: every production baseline smell found, naming the smell and quoting the hunk.
-4. **Tests**: every test-smell finding, naming the smell, quoting the hunk, and prescribing the seam or test reshape.
-5. **Comments**: every touched comment or suppression that fails the baseline, quoting it and prescribing deletion, code reshaping, executable enforcement, or preservation.
+4. **Comments**: every touched comment or suppression that fails the baseline, quoting it and prescribing deletion, code reshaping, executable enforcement, or preservation.
 
-Mark each finding as a hard violation or a judgement call. Account for every commit, every changed hunk, every touched test, and every touched comment or suppression before finishing. Return only the report. Keep each finding to one or two sentences.
+Mark each finding as a hard violation or a judgement call. Account for every commit, every changed hunk, and every touched comment or suppression before finishing. Return only the report. Keep each finding to one or two sentences.
