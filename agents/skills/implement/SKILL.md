@@ -34,7 +34,7 @@ Use /deslop to clean the diff, and rerun the affected checks after its edits. Co
 
 Review the committed work in rounds. Each axis of /code-review runs its own rounds, and every axis starts open. Every round uses the same fixed point, which is the commit before your work. In each round:
 
-1. Use /code-review on the committed work, and name the open axes. From round 2, pass each finding that you skipped on an open axis as a skipped finding, with its axis and reason. Pass the findings that wait for the user as settled findings.
+1. Use /code-review on the committed work, and name the open axes. Pass the spec source (a spec, tickets, or the user's request) and the part of it that this work implements. From round 2, pass each finding that you skipped on an open axis as a skipped finding, with its axis and reason. Pass the findings that wait for the user as settled findings.
 2. Fix every finding, and treat each judgement call as a finding to fix. Skip a finding only when its fix is large, speculative, or in conflict with the spec.
 3. Treat a contested skip as a finding to fix. If you still skip it, record the objection for the report. The finding then waits for the user.
 4. Rerun the affected checks and commit the fixes.
