@@ -52,3 +52,39 @@ find_token_helper() {
   fi
   printf '%s\n' "$HOME/.local/bin/gh-app-token"
 }
+
+USER_ATTACH_TOKEN_KEY=(service github-app account user-attach-token)
+
+wants_user_token_for_attach() {
+  local arg
+  for arg in "$@"; do
+    case "$arg" in
+      --) return 1 ;;
+      --attach|--attach=*) return 0 ;;
+    esac
+  done
+  return 1
+}
+
+user_attach_token() {
+  secret-tool lookup "${USER_ATTACH_TOKEN_KEY[@]}" 2>/dev/null
+}
+
+# Reads the token from stdin, so that it is not in the argument list of a process.
+store_user_attach_token() {
+  secret-tool store --label='gh attach token' "${USER_ATTACH_TOKEN_KEY[@]}"
+}
+
+find_real_gh() {
+  find_real_bin gh "$1" "$HOME/.local/share/mise/shims/gh" /usr/bin/gh
+}
+
+# Prints the response headers of GET /user for the token, then the login on the last line.
+github_user_response() {
+  GH_TOKEN="$1" "${REAL_GH:?}" api -i user --jq .login 2>/dev/null
+}
+
+# Only a 401 means that GitHub rejects the token.
+is_unauthorized_response() {
+  [[ "$(head -n 1 <<< "$1")" == *" 401 "* ]]
+}

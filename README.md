@@ -66,6 +66,7 @@ ln -sf ~/.dotfiles/github-app/config.json ~/.config/github-app/config.json
 ln -sf ~/.dotfiles/github-app/bin/gh-app-token ~/.local/bin/gh-app-token
 ln -sf ~/.dotfiles/github-app/bin/git ~/.local/bin/git
 ln -sf ~/.dotfiles/github-app/bin/gh ~/.local/bin/gh
+ln -sf ~/.dotfiles/github-app/bin/gh-attach-token-store ~/.local/bin/gh-attach-token-store
 sudo ln -sf ~/.local/bin/git /usr/local/bin/git
 sudo ln -sf ~/.local/bin/gh /usr/local/bin/gh
 ln -s ~/.dotfiles/pi/agent/* ~/.pi/agent/
@@ -76,6 +77,7 @@ ln -s ~/.dotfiles/agents ~/.agents
 ln -s ~/.dotfiles/agents/AGENTS.md ~/.codex/AGENTS.md
 npm --prefix ~/.dotfiles/pi/agent install
 git -C ~/.dotfiles config core.hooksPath .githooks
+~/.local/bin/gh-attach-token-store
 ```
 
 `opencrvs-core/` holds local-only setup for the opencrvs-core worktrees. Run
@@ -103,7 +105,9 @@ configuration sources this gitignored file when present.
 The `git` and `gh` wrappers in `github-app/bin/` use the bot's installation
 token. Read this section before you run the GitHub App lines in the setup block.
 
-- **Dependencies:** `gh-app-token` needs `python3` and `openssl`. Install `gh`
+- **Dependencies:** `gh-app-token` needs `python3` and `openssl`.
+  `gh-attach-token-store` needs `secret-tool` (Ubuntu package `libsecret-tools`)
+  and a running Secret Service, such as GNOME Keyring. Install `gh`
   from [GitHub's apt repository](https://github.com/cli/cli/blob/trunk/docs/install_linux.md).
   The wrapper runs the first real `gh` after itself on `PATH`, which is usually
   `/usr/bin/gh`. Ubuntu's own `gh` package is old.
@@ -121,6 +125,20 @@ token. Read this section before you run the GitHub App lines in the setup block.
     T3 Code server. `git` uses the bot only in agent threads.
   - `{"scope": "always"}`: `git` and `gh` always use the bot. Use this on a
     dedicated bot machine.
+- **Attachments:** GitHub does not accept installation tokens for media
+  uploads. In the bot scope, for each `gh` command with `--attach`, the `gh`
+  wrapper uses your own fine-grained personal access token (PAT). The comment or edit then shows
+  your name. Other commands keep the bot token.
+  - Make a fine-grained PAT with read and write access to Contents, Issues and
+    Pull requests on the repositories that you need.
+  - Run `gh-attach-token-store` and paste the token. The script checks the
+    token, stores it in the keyring through `secret-tool`, and shows the
+    expiry date. The last line of the setup block runs it. It must be the last
+    line. It waits for input, so it would read the next pasted line as the
+    token.
+  - When the token expires, `--attach` commands fail with a note from the
+    wrapper. Make a new token and run `gh-attach-token-store` again.
+  - Tests: `github-app/test/gh-attach.test.sh`.
 - **Check:** run `gh api /installation/repositories` from an agent thread. It
   lists the repositories that the bot can access. `gh api /app` always fails
   through the wrapper, because that endpoint needs an app JWT, not an

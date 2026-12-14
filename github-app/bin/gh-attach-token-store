@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# Store the user's PAT for `gh ... --attach` in the keyring.
+# Run it at setup and again when the token expires.
+# The script reads the token from the terminal, or from stdin when stdin is not a terminal.
+set -euo pipefail
+
+self_real="$(readlink -f "$0")"
+bin_dir="$(dirname "$self_real")"
+source "$bin_dir/common.sh"
+
+REAL_GH="$(find_real_gh "$bin_dir/gh")"
+
+if [[ -t 0 ]]; then
+  echo "Make a fine-grained PAT at https://github.com/settings/personal-access-tokens/new" >&2
+  echo "Give it read and write access to Contents, Issues and Pull requests." >&2
+  read -r -s -p "Token: " token
+  echo >&2
+else
+  token="$(tr -d '\r\n ')"
+fi
+
+if [[ -z "$token" ]]; then
+  echo "gh-attach-token-store: no token given" >&2
+  exit 1
+fi
+
+if ! response="$(github_user_response "$token")"; then
+  if is_unauthorized_response "$response"; then
+    echo "gh-attach-token-store: GitHub did not accept the token. The script did not store it." >&2
+  else
+    echo "gh-attach-token-store: could not check the token with GitHub. The script did not store it." >&2
+  fi
+  exit 1
+fi
+login="$(tail -n 1 <<< "$response")"
+expiry="$(grep -i '^github-authentication-token-expiration:' <<< "$response" | cut -d' ' -f2- | tr -d '\r' || true)"
+
+if ! printf '%s' "$token" | store_user_attach_token; then
+  echo "gh-attach-token-store: could not write the token to the keyring." >&2
+  exit 1
+fi
+
+echo "Stored the token for $login.${expiry:+ It expires on $expiry.}"

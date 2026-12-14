@@ -4,7 +4,7 @@ set -euo pipefail
 self_real="$(readlink -f "$0")"
 source "$(dirname "$self_real")/common.sh"
 
-REAL_GH="$(find_real_bin gh "$self_real" "$HOME/.local/share/mise/shims/gh" /usr/bin/gh)"
+REAL_GH="$(find_real_gh "$self_real")"
 
 if ! should_use_bot_scope gh; then
   exec "$REAL_GH" "$@"
@@ -12,6 +12,25 @@ fi
 
 if [[ "${1:-}" == "auth" && "${2:-}" == "logout" ]]; then
   exec "$REAL_GH" "$@"
+fi
+
+# GitHub does not accept App installation tokens for media uploads.
+# A command with --attach therefore runs with the user's own token.
+if wants_user_token_for_attach "$@"; then
+  unset GITHUB_TOKEN
+  if ! GH_TOKEN="$(user_attach_token)" || [[ -z "$GH_TOKEN" ]]; then
+    echo "gh wrapper: --attach needs the user's token, but the keyring has none." >&2
+    echo "gh wrapper: store one with gh-attach-token-store." >&2
+    exit 1
+  fi
+  export GH_TOKEN
+  status=0
+  "$REAL_GH" "$@" || status=$?
+  if (( status != 0 )) && is_unauthorized_response "$(github_user_response "$GH_TOKEN" || true)"; then
+    echo "gh wrapper: GitHub did not accept the user's token for --attach. It has expired, or someone revoked it." >&2
+    echo "gh wrapper: store a new one with gh-attach-token-store." >&2
+  fi
+  exit "$status"
 fi
 
 HELPER="$(find_token_helper "$self_real")"
