@@ -63,4 +63,4 @@ Report these four sections, in this order, by file and hunk where relevant. Writ
 3. **Smells**: every baseline smell found, naming the smell and quoting the hunk.
 4. **Comments**: every touched comment or suppression that fails the baseline, quoting it and prescribing deletion, code reshaping, executable enforcement, or preservation.
 
-Account for every commit, every changed hunk, and every touched comment or suppression before finishing. Return only the report. Keep each finding to one or two sentences.
+Account for every commit, every changed hunk, and every touched comment or suppression before finishing. Report one finding for each rule that a change breaks. Return only the report. Keep each finding to one or two sentences.

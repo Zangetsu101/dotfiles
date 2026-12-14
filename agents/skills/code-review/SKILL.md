@@ -51,7 +51,7 @@ The caller can pass findings from earlier rounds as two lists for each axis: **s
 
 For each reviewer, fill this **carry-over rule** with the two lists of its own axis:
 
-> Settled findings: `<list or "none">`. Report a settled finding again only when the code that it cites has changed since its round. Skipped findings: `<list or "none">`. Contest a skipped finding when its reason is wrong about the code or the spec. Report each contest under a final `Contested skips` heading, with the finding, its reason, and the evidence that the reason is wrong.
+> Settled findings: `<list or "none">`. Report a settled finding again only when the code that it cites has changed since its round. Skipped findings: `<list or "none">`. Contest a skipped finding when its reason is wrong about the code or the spec, or does not cover every part of the finding. Report each contest under a final `Contested skips` heading, with the finding, its reason, and the evidence that the reason is wrong or the part that it does not cover.
 
 ### 5. Dispatch the reviewers
 
