@@ -39,6 +39,10 @@ body {
   padding: 0 !important;
 }
 
+[data-course-nav] {
+  display: none !important;
+}
+
 pre {
   max-width: 100%;
   overflow-x: auto;
@@ -424,7 +428,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--no-inline-reset",
         action="store_true",
-        help="Skip the generic transparent html/body inline frame reset.",
+        help=(
+            "Skip the inline frame reset (transparent html/body, hidden "
+            "[data-course-nav], scrollable <pre>)."
+        ),
     )
     args = parser.parse_args(argv)
 
