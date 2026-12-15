@@ -1,7 +1,5 @@
 # Skill mechanics
 
-Skill-specific rules for [`writing-for-agents`](SKILL.md): invocation choice, splitting by invocation, and router skills.
-
 ## Invocation
 
 Two choices, trading context load against cognitive load:
