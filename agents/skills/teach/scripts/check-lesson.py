@@ -8,7 +8,7 @@ Uses Python's html.parser (no fragile tag regexes) to check:
    - Quizzes: [data-question] containing [data-correct="true"|"false"] options
      (checks exact word-count parity, char-length balance, and varied answer slots).
    - Drills: [data-drill-item data-answer="..."] containing [data-choice="..."]
-     (checks matching answer and varied answer slots).
+     (checks matching answer, varied answer slots, and 1-to-1 choice bijections).
 """
 
 from __future__ import annotations
@@ -190,12 +190,34 @@ def check_slot_variation(
         )
 
 
+def check_drill_independence(
+    group_label: str,
+    choice_sets: list[frozenset[str]],
+    answers: list[str],
+    failures: list[str],
+) -> None:
+    n = len(answers)
+    if n < 3:
+        return
+    unique_choice_sets = set(choice_sets)
+    if len(unique_choice_sets) != 1:
+        return
+    shared_choices = next(iter(unique_choice_sets))
+    if len(shared_choices) == n and set(answers) == shared_choices:
+        failures.append(
+            f"[drill-independence] Drill '{group_label}': all {n} items share the same {n} choices "
+            f"with each choice used once; give items distinct choices or sample a shared bank with replacement"
+        )
+
+
 def validate_drill_items(
     items: list[Node],
     group_label: str,
     failures: list[str],
 ) -> list[int]:
     slots: list[int] = []
+    choice_sets: list[frozenset[str]] = []
+    answers: list[str] = []
     for i_idx, item in enumerate(items, start=1):
         i_label = item.attrs.get("data-item-label") or f"{group_label} #{i_idx}"
         expected = item.attrs.get("data-answer", "").strip()
@@ -217,6 +239,12 @@ def validate_drill_items(
                 )
             else:
                 slots.append(matching[0])
+                choice_sets.append(
+                    frozenset(btn.attrs.get("data-choice", "").strip() for btn in choices)
+                )
+                answers.append(expected)
+    if len(answers) == len(items):
+        check_drill_independence(group_label, choice_sets, answers, failures)
     return slots
 
 

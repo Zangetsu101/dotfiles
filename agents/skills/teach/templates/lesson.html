@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Lesson 01 · Starter Template</title>
+    <!-- Update ./ paths to ../assets/ when saving into ./lessons/ -->
+    <link rel="stylesheet" href="./lesson.css" />
+  </head>
+  <body>
+    <main data-lesson-id="0001-example" data-lesson-title="01 · Starter Template">
+      <nav class="course-nav" data-course-nav aria-label="Course navigation"></nav>
+
+      <p class="kicker">Lesson 01</p>
+      <h1>Starter Lesson Title</h1>
+      <p class="lead">
+        One concrete win tied to the user's mission, with primary sources cited inline.
+      </p>
+
+      <h2>1. Core Concept</h2>
+      <p>
+        Explain only the knowledge needed for the skill below, keeping working memory focused on the
+        core mechanism.
+      </p>
+      <pre><code># Keep code lines within 72 characters for inline frames
+command --example-flag value</code></pre>
+
+      <h2>2. Practice Drill</h2>
+      <p>Each drill item uses choices tailored to its scenario (or samples a shared bank with replacement).</p>
+
+      <div class="practice-block" data-drill data-label="Scenario Drill">
+        <article
+          class="practice-item"
+          data-drill-item
+          data-item-id="drill-1"
+          data-item-label="Drill 1"
+          data-answer="Cache invalidation"
+          data-explain-right="Stale reads after a write point to cache invalidation."
+          data-explain-wrong="Stale reads after a write point to cache invalidation."
+        >
+          <p class="practice-meta">Drill 1 of 3</p>
+          <p class="practice-prompt">
+            Users still see yesterday's profile photo after uploading a new one.
+          </p>
+          <div class="option-list is-inline">
+            <button type="button" class="option-btn" data-choice="DNS lookup">DNS lookup</button>
+            <button type="button" class="option-btn" data-choice="Cache invalidation">Cache invalidation</button>
+            <button type="button" class="option-btn" data-choice="TLS handshake">TLS handshake</button>
+          </div>
+          <div class="practice-feedback" data-feedback></div>
+        </article>
+
+        <article
+          class="practice-item"
+          data-drill-item
+          data-item-id="drill-2"
+          data-item-label="Drill 2"
+          data-answer="Connection pool"
+          data-explain-right="Exhausted database slots under burst traffic point to the connection pool."
+          data-explain-wrong="Exhausted database slots under burst traffic point to the connection pool."
+        >
+          <p class="practice-meta">Drill 2 of 3</p>
+          <p class="practice-prompt">
+            Requests time out waiting for a free database handle during traffic spikes.
+          </p>
+          <div class="option-list is-inline">
+            <button type="button" class="option-btn" data-choice="Connection pool">Connection pool</button>
+            <button type="button" class="option-btn" data-choice="Cookie parser">Cookie parser</button>
+            <button type="button" class="option-btn" data-choice="Static bundle">Static bundle</button>
+          </div>
+          <div class="practice-feedback" data-feedback></div>
+        </article>
+
+        <article
+          class="practice-item"
+          data-drill-item
+          data-item-id="drill-3"
+          data-item-label="Drill 3"
+          data-answer="Retry backoff"
+          data-explain-right="Tight immediate retries amplify transient outages; add retry backoff."
+          data-explain-wrong="Tight immediate retries amplify transient outages; add retry backoff."
+        >
+          <p class="practice-meta">Drill 3 of 3</p>
+          <p class="practice-prompt">
+            A brief upstream blip triggers a wave of synchronized retries that keeps the service down.
+          </p>
+          <div class="option-list is-inline">
+            <button type="button" class="option-btn" data-choice="Log rotation">Log rotation</button>
+            <button type="button" class="option-btn" data-choice="Schema index">Schema index</button>
+            <button type="button" class="option-btn" data-choice="Retry backoff">Retry backoff</button>
+          </div>
+          <div class="practice-feedback" data-feedback></div>
+        </article>
+      </div>
+
+      <h2>3. Mental Model Check</h2>
+      <div class="practice-block" data-quiz data-label="Mental Model Check">
+        <article class="practice-item" data-question data-q-id="q-1" data-q-label="Q1">
+          <p class="practice-meta">Question 1 of 2</p>
+          <p class="practice-prompt">
+            Which option best preserves retrieval practice across consecutive items?
+          </p>
+          <div class="option-list">
+            <button
+              type="button"
+              class="option-btn"
+              data-correct="true"
+              data-why="Independent choices prevent solving later items by eliminating earlier answers."
+            >
+              <span class="option-letter">A.</span>
+              Keep every item independent from earlier answers
+            </button>
+            <button
+              type="button"
+              class="option-btn"
+              data-correct="false"
+              data-why="Matching each option once lets learners narrow remaining items without recall."
+            >
+              <span class="option-letter">B.</span>
+              Match every fixed option once across items
+            </button>
+            <button
+              type="button"
+              class="option-btn"
+              data-correct="false"
+              data-why="Repeating one slot makes answer position a mechanical shortcut."
+            >
+              <span class="option-letter">C.</span>
+              Place every right choice in slot one
+            </button>
+          </div>
+          <div class="practice-feedback" data-feedback></div>
+        </article>
+
+        <article class="practice-item" data-question data-q-id="q-2" data-q-label="Q2">
+          <p class="practice-meta">Question 2 of 2</p>
+          <p class="practice-prompt">
+            Why should multiple-choice options match closely in word count and style?
+          </p>
+          <div class="option-list">
+            <button
+              type="button"
+              class="option-btn"
+              data-correct="false"
+              data-why="Browsers wrap buttons regardless; parity is about removing visual clues."
+            >
+              <span class="option-letter">A.</span>
+              So browser engines never wrap button text
+            </button>
+            <button
+              type="button"
+              class="option-btn"
+              data-correct="false"
+              data-why="localStorage stores small answer IDs, not full formatted button markup."
+            >
+              <span class="option-letter">B.</span>
+              So local storage keeps smaller JSON keys
+            </button>
+            <button
+              type="button"
+              class="option-btn"
+              data-correct="true"
+              data-why="Uniform length and styling prevent learners from spotting the right answer by shape."
+            >
+              <span class="option-letter">C.</span>
+              So option shape gives away no clue
+            </button>
+          </div>
+          <div class="practice-feedback" data-feedback></div>
+        </article>
+      </div>
+
+      <aside class="callout">
+        <p>
+          <strong>Recommended primary source:</strong>
+          <a href="https://example.com" target="_blank" rel="noreferrer">Official guide title</a>
+          — one focused section to deepen this concept.
+        </p>
+      </aside>
+
+      <section class="results-bar" aria-label="Lesson results">
+        <div class="results-header">
+          <strong data-score-pill>Score: 0/5 (0/5 answered)</strong>
+          <span>Copy your results or questions back into chat for the next lesson.</span>
+        </div>
+        <textarea
+          class="results-note"
+          data-results-note
+          rows="2"
+          placeholder="Optional note or question to send back..."
+        ></textarea>
+        <div class="results-actions">
+          <button type="button" data-copy-results>Copy results for chat</button>
+          <button type="button" data-reset-lesson>Reset</button>
+          <span class="copy-status" data-copy-status></span>
+        </div>
+        <textarea class="copy-fallback" data-copy-fallback rows="4" readonly></textarea>
+      </section>
+    </main>
+
+    <script src="./nav.js"></script>
+    <script src="./practice.js"></script>
+  </body>
+</html>

@@ -1,0 +1,340 @@
+:root {
+  --bg: var(--background, #141413);
+  --fg: var(--foreground, #e8e6e3);
+  --muted: var(--muted-foreground, #a5a29c);
+  --surface: var(--card, #1d1c1a);
+  --border-color: var(--border, #2e2d2a);
+  --accent: color-mix(in srgb, var(--primary, #6ea8fe) 55%, var(--foreground, #e8e6e3));
+  --accent-bg: color-mix(in srgb, var(--primary, #6ea8fe) 14%, transparent);
+  --good: color-mix(in srgb, #4ade80 55%, var(--foreground, #e8e6e3));
+  --good-bg: color-mix(in srgb, #4ade80 14%, transparent);
+  --bad: color-mix(in srgb, #f87171 55%, var(--foreground, #e8e6e3));
+  --bad-bg: color-mix(in srgb, #f87171 14%, transparent);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 1.5rem 1.25rem 2.5rem;
+  background: var(--bg);
+  color: var(--fg);
+  font: 400 1rem/1.65 ui-serif, Georgia, Cambria, "Times New Roman", serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+main {
+  max-width: 44rem;
+  margin: 0 auto;
+}
+
+h1,
+h2,
+h3,
+.kicker,
+.practice-meta,
+.course-nav,
+.option-btn,
+.results-bar,
+.results-actions button,
+.results-note {
+  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+h1 {
+  margin: 0.25rem 0 0.75rem;
+  font-size: 1.75rem;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+}
+
+h2 {
+  margin: 2rem 0 0.6rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--border-color);
+  font-size: 1.15rem;
+  line-height: 1.3;
+}
+
+p {
+  margin: 0 0 1rem;
+}
+
+a {
+  color: var(--accent);
+  text-underline-offset: 2px;
+}
+
+code,
+pre {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.88em;
+}
+
+code {
+  padding: 0.1em 0.35em;
+  border-radius: 4px;
+  background: var(--surface);
+}
+
+pre {
+  margin: 0 0 1.25rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  background: var(--surface);
+  line-height: 1.5;
+  overflow-x: auto;
+}
+
+pre code {
+  padding: 0;
+  background: transparent;
+}
+
+.kicker {
+  margin: 0;
+  color: var(--accent);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.lead {
+  color: var(--muted);
+  font-size: 1.04rem;
+}
+
+.callout {
+  margin: 1.25rem 0;
+  padding: 0.85rem 1rem;
+  border-left: 3px solid var(--accent);
+  border-radius: 0 6px 6px 0;
+  background: var(--accent-bg);
+}
+
+.callout p:last-child {
+  margin-bottom: 0;
+}
+
+/* Course navigation (auto-hidden inside inline bundles) */
+.course-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+  padding-bottom: 0.85rem;
+  border-bottom: 1px solid var(--border-color);
+  font-size: 0.85rem;
+}
+
+.course-nav-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.course-nav a[aria-current="page"] {
+  color: var(--fg);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* Practice items (quizzes and drills) */
+.practice-block {
+  display: grid;
+  gap: 1rem;
+  margin: 1rem 0 1.5rem;
+}
+
+.practice-item {
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.practice-meta {
+  margin: 0 0 0.35rem;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.practice-prompt {
+  margin: 0 0 0.8rem;
+}
+
+.option-list {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.option-list.is-inline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.option-btn {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  padding: 0.55rem 0.8rem;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--fg);
+  font-size: 0.9rem;
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+}
+
+.option-btn:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+.option-btn:disabled {
+  cursor: default;
+}
+
+.option-btn.is-correct {
+  border-color: var(--good);
+  background: var(--good-bg);
+}
+
+.option-btn.is-wrong {
+  border-color: var(--bad);
+  background: var(--bad-bg);
+}
+
+.option-btn.is-dimmed {
+  opacity: 0.55;
+}
+
+.option-letter {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.practice-feedback {
+  display: none;
+  margin-top: 0.75rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: 6px;
+  font-size: 0.9rem;
+}
+
+.practice-feedback.is-visible {
+  display: block;
+}
+
+.practice-feedback.is-good {
+  background: var(--good-bg);
+  color: var(--good);
+}
+
+.practice-feedback.is-bad {
+  background: var(--bad-bg);
+  color: var(--bad);
+}
+
+/* Results summary bar */
+.results-bar {
+  margin-top: 1.75rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--surface);
+  font-size: 0.9rem;
+}
+
+.results-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.results-note,
+.copy-fallback {
+  width: 100%;
+  margin-bottom: 0.75rem;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--fg);
+  font-size: 0.88rem;
+  resize: vertical;
+}
+
+.copy-fallback {
+  display: none;
+  margin-top: 0.75rem;
+  margin-bottom: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.copy-fallback.is-visible {
+  display: block;
+}
+
+.results-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.results-actions button {
+  padding: 0.45rem 0.85rem;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--fg);
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.results-actions button:hover {
+  border-color: var(--accent);
+}
+
+.copy-status {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+@media print {
+  :root {
+    --bg: #ffffff;
+    --fg: #111111;
+    --muted: #555555;
+    --surface: #f7f7f7;
+    --border-color: #d4d4d4;
+    --accent: #1d4ed8;
+    --accent-bg: #eff6ff;
+    --good: #166534;
+    --good-bg: #f0fdf4;
+    --bad: #991b1b;
+    --bad-bg: #fef2f2;
+  }
+
+  body {
+    padding: 0;
+  }
+
+  .course-nav,
+  .results-bar {
+    display: none;
+  }
+}

@@ -6,7 +6,7 @@ disable-model-invocation: true
 argument-hint: "What would you like to learn about?"
 ---
 
-Workspace paths (`./lessons/`, `./assets/`, `MISSION.md`, and the others) resolve from the current directory. `*-FORMAT.md`, `ASSETS.md`, and `scripts/*.py` resolve from the directory of this skill (`<skill-dir>`).
+Workspace paths (`./lessons/`, `./assets/`, `MISSION.md`, and the others) resolve from the current directory. `*-FORMAT.md`, `ASSETS.md`, `templates/*`, and `scripts/*.py` resolve from the directory of this skill (`<skill-dir>`).
 
 ## Session Start
 
@@ -27,7 +27,7 @@ Do these steps in order for every lesson:
 2. **Promote terms**: add every demonstrated concept to `GLOSSARY.md` using [GLOSSARY-FORMAT.md](./GLOSSARY-FORMAT.md). Skip this step if the user demonstrated no new concept.
 3. **Pick the next win**: if the user did not name a topic, read `./learning-records/` and `MISSION.md`. Pick the highest-leverage next step in the user's zone of proximal development.
 4. **Verify primary docs**: check every fact, API, and current stable version that the lesson will cite against primary sources. Add new sources to `RESOURCES.md`.
-5. **Author**: read `NOTES.md` and apply its preferences. Write `./lessons/000N-<dash-case-name>.html` from the components in `./assets/*`. Read [ASSETS.md](./ASSETS.md) when you create or change a file in `./assets/`, or when you write CSS in the lesson. Add the compressed, printable takeaways to `./reference/*.html`. The step is done when these are true:
+5. **Author**: read `NOTES.md` and apply its preferences. Write `./lessons/000N-<dash-case-name>.html` from the components in `./assets/*`. Read [ASSETS.md](./ASSETS.md) when creating or changing `./assets/*`, writing lesson CSS, or adding a quiz, drill, or nav bar. Add the compressed, printable takeaways to `./reference/*.html`. The step is done when these are true:
    - The new lesson is in the shared nav manifest.
    - The lesson has the shared nav, one recommended primary source to read or watch, and a short prompt that asks the user to send results or questions back.
 6. **Validate**: run `python3 <skill-dir>/scripts/check-lesson.py ./lessons/000N-<dash-case-name>.html`. Fix every reported issue until the script exits `0`.
@@ -56,5 +56,5 @@ Do these steps in order for every lesson:
 - **Knowledge then practice**: teach only the knowledge that the skill needs. Remove _extraneous difficulty_ from the knowledge part so working memory stays on the concept. Cite `RESOURCES.md` sources inline. Then give interactive practice at once (quizzes, drills, simulators, playgrounds, or guided real-world steps) with tight feedback.
 - **Lesson scope**: make each lesson _beautiful_, with clean Tufte-inspired typography and layout. Keep it short enough for working memory, and focus it on one tangible win.
 - **Rosetta Stone**: when the mission involves reading real-world codebases, add a compact callout that lists major version renames.
-- **Quiz and drill parity**: give all options the same style. Annotate multiple-choice questions with `data-question` and `data-correct="true"|"false"`. Annotate drills with `data-drill-item data-answer="..."` and `data-choice="..."`. `check-lesson.py` then checks word counts, character lengths, and answer slots.
+- **Practice integrity**: keep quiz and drill items _independent_—give each item its own choices, or sample a shared choice bank _with replacement_—and style all options identically.
 - **Wisdom**: when a question needs practitioner wisdom, answer it directly. Then point the user to a high-reputation community, unless `NOTES.md` records that the user opted out.
