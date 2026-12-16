@@ -57,8 +57,12 @@ class DrillIndependenceTests(unittest.TestCase):
         result = run_check(html)
 
         self.assertEqual(result.returncode, 1)
-        self.assertIn("[drill-independence]", result.stderr)
-        self.assertIn("Layer Drill", result.stderr)
+        self.assertEqual(
+            result.stderr,
+            "FAIL: lesson.html (1 issue(s))\n"
+            "  - [drill-independence] Drill 'Layer Drill': all 4 items share the same 4 choices "
+            "with each choice used once; give items distinct choices or sample a shared bank with replacement\n",
+        )
 
     def test_rejects_three_by_three_bijection_even_when_button_order_varies(self) -> None:
         html = (
@@ -76,7 +80,12 @@ class DrillIndependenceTests(unittest.TestCase):
         result = run_check(html)
 
         self.assertEqual(result.returncode, 1)
-        self.assertIn("[drill-independence]", result.stderr)
+        self.assertEqual(
+            result.stderr,
+            "FAIL: lesson.html (1 issue(s))\n"
+            "  - [drill-independence] Drill 'Order Drill': all 3 items share the same 3 choices "
+            "with each choice used once; give items distinct choices or sample a shared bank with replacement\n",
+        )
 
     def test_rejects_standalone_drill_items_forming_bijection(self) -> None:
         choices = ["Pod", "Service", "Ingress"]
@@ -91,7 +100,12 @@ class DrillIndependenceTests(unittest.TestCase):
         result = run_check(html)
 
         self.assertEqual(result.returncode, 1)
-        self.assertIn("[drill-independence]", result.stderr)
+        self.assertEqual(
+            result.stderr,
+            "FAIL: lesson.html (1 issue(s))\n"
+            "  - [drill-independence] Drill 'Drill': all 3 items share the same 3 choices "
+            "with each choice used once; give items distinct choices or sample a shared bank with replacement\n",
+        )
 
     def test_allows_two_item_shared_choice_drill(self) -> None:
         choices = ["Deployment", "StatefulSet"]
@@ -101,6 +115,24 @@ class DrillIndependenceTests(unittest.TestCase):
                 [
                     ("Deployment", choices),
                     ("StatefulSet", choices),
+                ]
+            )
+            + "\n</div>"
+        )
+
+        result = run_check(html)
+
+        self.assertEqual(result.returncode, 0, msg=result.stderr)
+
+    def test_allows_binary_shared_choice_drill_with_three_items(self) -> None:
+        choices = ["Deployment", "StatefulSet"]
+        html = (
+            '<div data-drill data-label="Three Binary Items">\n'
+            + render_drill_items(
+                [
+                    ("Deployment", choices),
+                    ("StatefulSet", choices),
+                    ("Deployment", choices),
                 ]
             )
             + "\n</div>"
@@ -165,6 +197,30 @@ class DrillIndependenceTests(unittest.TestCase):
 
         self.assertEqual(result.returncode, 0, msg=result.stderr)
 
+    def test_skips_bijection_check_when_an_item_has_invalid_answer(self) -> None:
+        choices = ["Pod", "Service", "Ingress"]
+        html = (
+            '<div data-drill data-label="Malformed Drill">\n'
+            + render_drill_items(
+                [
+                    ("Pod", choices),
+                    ("Service", choices),
+                    ("Ingress", choices),
+                    ("Unknown", choices),
+                ]
+            )
+            + "\n</div>"
+        )
+
+        result = run_check(html)
+
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(
+            result.stderr,
+            "FAIL: lesson.html (1 issue(s))\n"
+            "  - [drill] 'Drill 4' (line 17): data-answer='Unknown' matched 0 [data-choice] elements (expected 1)\n",
+        )
+
     def test_starter_lesson_template_passes_validator(self) -> None:
         template = SCRIPT.parent.parent / "templates" / "lesson.html"
         result = subprocess.run(
@@ -175,7 +231,10 @@ class DrillIndependenceTests(unittest.TestCase):
         )
 
         self.assertEqual(result.returncode, 0, msg=result.stderr)
-        self.assertIn("PASS: lesson.html", result.stdout)
+        self.assertEqual(
+            result.stdout,
+            "PASS: lesson.html (3 local links, 3 drill items, 2 quiz questions, max code line 56/72)\n",
+        )
 
 
 if __name__ == "__main__":

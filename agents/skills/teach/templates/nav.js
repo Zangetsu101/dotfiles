@@ -1,15 +1,18 @@
-/* Starter course navigation bar mounted on [data-course-nav].
- * Update COURSE_MANIFEST whenever a lesson or reference sheet is added.
- */
 (function () {
   const COURSE_MANIFEST = {
     lessons: [
       { id: "0001-example", label: "01 · Example", href: "./0001-example.html" }
     ],
-    references: [
-      /* { label: "Quick reference", href: "../reference/cheatsheet.html" } */
-    ]
+    references: []
   };
+
+  function createLink(href, label, isCurrent) {
+    const link = document.createElement("a");
+    link.href = href;
+    link.textContent = label;
+    if (isCurrent) link.setAttribute("aria-current", "page");
+    return link;
+  }
 
   function mountNav() {
     const host = document.querySelector("[data-course-nav]");
@@ -24,35 +27,22 @@
     listEl.className = "course-nav-links";
 
     lessons.forEach((item) => {
-      const link = document.createElement("a");
-      link.href = item.href;
-      link.textContent = item.label;
-      if (item.id === currentId) link.setAttribute("aria-current", "page");
-      listEl.appendChild(link);
+      listEl.appendChild(createLink(item.href, item.label, item.id === currentId));
     });
 
     COURSE_MANIFEST.references.forEach((ref) => {
-      const link = document.createElement("a");
-      link.href = ref.href;
-      link.textContent = ref.label;
-      listEl.appendChild(link);
+      listEl.appendChild(createLink(ref.href, ref.label, false));
     });
 
     const stepEl = document.createElement("div");
     stepEl.className = "course-nav-links";
 
     if (currentIndex > 0) {
-      const prev = document.createElement("a");
-      prev.href = lessons[currentIndex - 1].href;
-      prev.textContent = "← Prev";
-      stepEl.appendChild(prev);
+      stepEl.appendChild(createLink(lessons[currentIndex - 1].href, "← Prev", false));
     }
 
     if (currentIndex >= 0 && currentIndex < lessons.length - 1) {
-      const next = document.createElement("a");
-      next.href = lessons[currentIndex + 1].href;
-      next.textContent = "Next →";
-      stepEl.appendChild(next);
+      stepEl.appendChild(createLink(lessons[currentIndex + 1].href, "Next →", false));
     }
 
     host.replaceChildren(listEl, stepEl);

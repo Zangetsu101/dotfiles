@@ -120,7 +120,6 @@ pre code {
   margin-bottom: 0;
 }
 
-/* Course navigation (auto-hidden inside inline bundles) */
 .course-nav {
   display: flex;
   flex-wrap: wrap;
@@ -145,7 +144,6 @@ pre code {
   text-decoration: none;
 }
 
-/* Practice items (quizzes and drills) */
 .practice-block {
   display: grid;
   gap: 1rem;
@@ -245,7 +243,6 @@ pre code {
   color: var(--bad);
 }
 
-/* Results summary bar */
 .results-bar {
   margin-top: 1.75rem;
   padding: 1rem 1.1rem;

@@ -23,9 +23,7 @@
   function clearStore(key) {
     try {
       window.localStorage.removeItem(key);
-    } catch (_) {
-      /* Ignore storage restrictions. */
-    }
+    } catch (_) {}
   }
 
   function cleanOptionText(btn) {
@@ -97,11 +95,29 @@
     const statusEl = root.querySelector("[data-copy-status]");
     const fallbackEl = root.querySelector("[data-copy-fallback]");
 
+    function tallyProgress() {
+      const total = items.length;
+      let answered = 0;
+      let correct = 0;
+      const missed = [];
+
+      items.forEach((item) => {
+        const record = state.answers[item.id];
+        if (!record) return;
+        answered += 1;
+        if (record.correct) {
+          correct += 1;
+        } else {
+          missed.push(`- ${item.label}: picked "${record.chosenText}"`);
+        }
+      });
+
+      return { total, answered, correct, missed };
+    }
+
     function updateSummary() {
       if (!scoreEl) return;
-      const total = items.length;
-      const answered = items.filter((item) => Boolean(state.answers[item.id])).length;
-      const correct = items.filter((item) => state.answers[item.id]?.correct).length;
+      const { total, answered, correct } = tallyProgress();
       scoreEl.textContent = `Score: ${correct}/${total} (${answered}/${total} answered)`;
     }
 
@@ -164,21 +180,7 @@
     }
 
     function buildSummary() {
-      const total = items.length;
-      let answered = 0;
-      let correct = 0;
-      const missed = [];
-
-      items.forEach((item) => {
-        const record = state.answers[item.id];
-        if (!record) return;
-        answered += 1;
-        if (record.correct) {
-          correct += 1;
-        } else {
-          missed.push(`- ${item.label}: picked "${record.chosenText}"`);
-        }
-      });
+      const { total, answered, correct, missed } = tallyProgress();
 
       const lines = [
         `Lesson ${lessonTitle} results: ${correct}/${total} correct (${answered}/${total} answered).`

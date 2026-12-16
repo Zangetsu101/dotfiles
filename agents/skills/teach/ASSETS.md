@@ -1,6 +1,6 @@
 # Shared Lesson Assets
 
-Use the files in `./assets/` by default. When setting up `./assets/` for a new workspace or adding a quiz, drill, or nav bar, copy and adapt the starter files in `<skill-dir>/templates/`:
+Use the files in `./assets/` by default. When setting up `./assets/` for a new workspace or adding a quiz, drill, or nav bar, you can copy and adapt the opt-in starter files in `<skill-dir>/templates/` (or build your own components following the invariants below):
 
 - `templates/lesson.css` — dark-mode-first Tufte base stylesheet with print styles and uniform option styles.
 - `templates/nav.js` — manifest-driven `[data-course-nav]` renderer (hidden automatically in inline bundles).
