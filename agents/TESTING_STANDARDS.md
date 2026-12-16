@@ -8,4 +8,4 @@
 - Run owned collaborators for real across the seam. Substitute only external seams (third-party services, network, clock, randomness, I/O), preferring local stand-ins or in-memory fakes over mocks. When a behavior needs doubles for owned collaborators, extract its decision logic into a pure module or test it at a deeper seam.
 - For configurable limits, set explicit values and test below, at, and above each boundary. Use at least two limits to catch ignored configuration. Assert production defaults only when they are explicit product requirements.
 - Isolate each test's state: give every test fresh stores, databases, and reset doubles, and restore changed environment variables to their original value or absence.
-- Pair every bug fix with a test at the public seam that reproduces the defect.
+- Cover every bug fix with a new or existing test at a public seam that turns red on the defect.

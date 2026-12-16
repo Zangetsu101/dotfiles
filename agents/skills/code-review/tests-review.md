@@ -14,6 +14,8 @@ Review the diff statically against the documented testing standards and the base
 - Documented standards override these baselines. Report a finding that a documented standard covers once, under **Test standards**.
 - Repository rules override global standards. Narrower directory rules override broader rules within their scope.
 - Skip checks that tooling already enforces.
+- Apply the test-smell baseline to each test that you prescribe. A prescribed step that repeats a transition that another step already checks is **Redundant Layering**.
+- Give each finding one prescription. When you would make a test conditional ("if you want …"), the gap does not need a test, so leave it out.
 
 ## Severity
 
@@ -21,7 +23,7 @@ A finding against a documented standard is a hard violation. Every baseline find
 
 ## Behavioral coverage baseline
 
-Each hunk that changes _production logic_, including each error path and boundary condition, needs a behavioral test at a public seam that turns red if the behavior breaks. Report each **Missing Behavior** gap, and prescribe a behavioral test at the public seam for that behavior or boundary.
+Each hunk that changes _production logic_, including each error path and boundary condition, needs a behavioral test at a public seam that turns _red_ if the behavior breaks. Report a **Missing Behavior** gap only when no such new or existing test exists. Prescribe the one test that closes the gap, at the seam that already tests the feature. A declared value, such as a role, a style, a constant or a framework flag, needs no test of its own: a test that only reads it back is a _change detector_.
 
 ## Test-smell baseline
 
