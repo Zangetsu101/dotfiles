@@ -11,7 +11,7 @@ When a lesson adds a new component that a second lesson can reuse, put it in `./
 
 ## Invariants
 
-Verify every applicable invariant below before finishing an asset or lesson CSS edit:
+Verify every applicable invariant below before finishing an asset, lesson CSS, or quiz, drill, or nav bar edit:
 
 - **Inline-frame sizing**: let content set the height directly on the host background. Inline frames reject `vh` and `height: 100%` on `html` and `body`.
 - **Host theme and dark-mode contrast**: use dark-mode-first Tufte typography with host CSS variable fallbacks (such as `var(--background, #141413)`, `var(--foreground, #e8e6e3)`, `var(--border, #2e2d2a)`), mix accent text toward `--foreground` with `color-mix(...)`, keep `@media print` light styles, and set headers in sentence or title case.

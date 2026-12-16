@@ -56,5 +56,5 @@ Do these steps in order for every lesson:
 - **Knowledge then practice**: teach only the knowledge that the skill needs. Remove _extraneous difficulty_ from the knowledge part so working memory stays on the concept. Cite `RESOURCES.md` sources inline. Then give interactive practice at once (quizzes, drills, simulators, playgrounds, or guided real-world steps) with tight feedback.
 - **Lesson scope**: make each lesson _beautiful_, with clean Tufte-inspired typography and layout. Keep it short enough for working memory, and focus it on one tangible win.
 - **Rosetta Stone**: when the mission involves reading real-world codebases, add a compact callout that lists major version renames.
-- **Practice integrity**: keep quiz and drill items _independent_—give each item its own choices, or sample a shared choice bank _with replacement_—and style all options identically.
+- **Practice integrity**: keep quiz and drill items _independent_—give each item its own choices, or sample a shared choice bank _with replacement_.
 - **Wisdom**: when a question needs practitioner wisdom, answer it directly. Then point the user to a high-reputation community, unless `NOTES.md` records that the user opted out.
