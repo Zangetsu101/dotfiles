@@ -30,7 +30,7 @@ Do these steps in order for every lesson:
 5. **Author**: read `NOTES.md` and apply its preferences. Write `./lessons/000N-<dash-case-name>.html` from the components in `./assets/*`. Read [ASSETS.md](./ASSETS.md) when creating or changing `./assets/*`, writing lesson CSS, or adding a quiz, drill, or nav bar. Add the compressed, printable takeaways to `./reference/*.html`. The step is done when these are true:
    - The new lesson is in the shared nav manifest.
    - The lesson has the shared nav, one recommended primary source to read or watch, and a short prompt that asks the user to send results or questions back.
-6. **Validate**: run `python3 <skill-dir>/scripts/check-lesson.py ./lessons/000N-<dash-case-name>.html`. Fix every reported issue until the script exits `0`.
+6. **Validate**: run `python3 <skill-dir>/scripts/check-lesson.py ./lessons/000N-<dash-case-name>.html`. Fix every reported issue until the script exits `0`. Then fetch every external URL in the lesson. Each URL must load the page that the lesson cites.
 7. **Bundle and deliver**: if `html_preview` and `html_render` are available, deliver the lesson inline:
    1. Run `python3 <skill-dir>/scripts/bundle-lesson.py ./lessons/000N-<dash-case-name>.html`. The script prints the `path` of a self-contained HTML file.
    2. Call `html_preview` with that `path` and `appearance: "dark"`. Fix each layout, contrast, or clipping defect in the PNG, then preview again. Continue until the PNG has no defects.
@@ -56,5 +56,5 @@ Do these steps in order for every lesson:
 - **Knowledge then practice**: teach only the knowledge that the skill needs. Remove _extraneous difficulty_ from the knowledge part so working memory stays on the concept. Cite `RESOURCES.md` sources inline. Then give interactive practice at once (quizzes, drills, simulators, playgrounds, or guided real-world steps) with tight feedback.
 - **Lesson scope**: make each lesson _beautiful_, with clean Tufte-inspired typography and layout. Keep it short enough for working memory, and focus it on one tangible win.
 - **Rosetta Stone**: when the mission involves reading real-world codebases, add a compact callout that lists major version renames.
-- **Practice integrity**: keep quiz and drill items _independent_—give each item its own choices, or sample a shared choice bank _with replacement_.
+- **Practice integrity**: keep quiz and drill items _independent_. Give each item its own choices, or sample a shared choice bank _with replacement_.
 - **Wisdom**: when a question needs practitioner wisdom, answer it directly. Then point the user to a high-reputation community, unless `NOTES.md` records that the user opted out.

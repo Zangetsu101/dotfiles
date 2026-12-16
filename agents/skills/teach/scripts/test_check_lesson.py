@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -230,20 +231,28 @@ class DrillIndependenceTests(unittest.TestCase):
             "  - [drill] 'Drill 4' (line 17): data-answer='Unknown' matched 0 [data-choice] elements (expected 1)\n",
         )
 
-    def test_starter_lesson_template_passes_validator(self) -> None:
-        template = SCRIPT.parent.parent / "templates" / "lesson.html"
-        result = subprocess.run(
-            [sys.executable, "-B", str(SCRIPT), str(template)],
-            capture_output=True,
-            text=True,
-            check=False,
-        )
+    def test_starter_templates_pass_validator_when_copied_into_workspace(self) -> None:
+        templates = SCRIPT.parent.parent / "templates"
+        with tempfile.TemporaryDirectory() as tmpdir:
+            workspace = Path(tmpdir)
+            (workspace / "assets").mkdir()
+            (workspace / "lessons").mkdir()
+            for asset in ("lesson.css", "nav.js", "practice.js"):
+                shutil.copy(templates / asset, workspace / "assets" / asset)
+            lesson = workspace / "lessons" / "0001-example.html"
+            shutil.copy(templates / "lesson.html", lesson)
+            result = subprocess.run(
+                [sys.executable, "-B", str(SCRIPT), str(lesson)],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
 
         self.assertEqual(result.returncode, 0, msg=result.stderr)
         self.assertEqual(result.stderr, "")
         self.assertEqual(
             result.stdout,
-            "PASS: lesson.html (3 local links, 3 drill items, 2 quiz questions, max code line 56/72)\n",
+            "PASS: 0001-example.html (3 local links, 3 drill items, 2 quiz questions, max code line 56/72)\n",
         )
 
 

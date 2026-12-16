@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Lesson 01 · Starter Template</title>
-    <link rel="stylesheet" href="./lesson.css" />
+    <link rel="stylesheet" href="../assets/lesson.css" />
   </head>
   <body>
     <main data-lesson-id="0001-example" data-lesson-title="01 · Starter Template">
@@ -25,7 +25,7 @@
 command --example-flag value</code></pre>
 
       <h2>2. Practice Drill</h2>
-      <p>Each drill item uses choices tailored to its scenario (or samples a shared bank with replacement).</p>
+      <p>Each drill item has its own choices.</p>
 
       <div class="practice-block" data-drill data-label="Scenario Drill">
         <article
@@ -34,17 +34,36 @@ command --example-flag value</code></pre>
           data-item-id="drill-1"
           data-item-label="Drill 1"
           data-answer="Cache invalidation"
-          data-explain-right="Stale reads after a write point to cache invalidation."
-          data-explain-wrong="Stale reads after a write point to cache invalidation."
+          data-explain-right="The origin has the new photo, so the CDN copy is stale. Invalidate the cached object."
         >
           <p class="practice-meta">Drill 1 of 3</p>
           <p class="practice-prompt">
-            Users still see yesterday's profile photo after uploading a new one.
+            A user uploads a new profile photo. The origin server returns the new photo, but a day later the CDN still serves the old one.
           </p>
           <div class="option-list is-inline">
-            <button type="button" class="option-btn" data-choice="DNS lookup">DNS lookup</button>
-            <button type="button" class="option-btn" data-choice="Cache invalidation">Cache invalidation</button>
-            <button type="button" class="option-btn" data-choice="TLS handshake">TLS handshake</button>
+            <button
+              type="button"
+              class="option-btn"
+              data-choice="Replica lag"
+              data-why="Replica lag lasts seconds, not a day. Also, the origin already returns the new photo."
+            >
+              Replica lag
+            </button>
+            <button
+              type="button"
+              class="option-btn"
+              data-choice="Cache invalidation"
+            >
+              Cache invalidation
+            </button>
+            <button
+              type="button"
+              class="option-btn"
+              data-choice="Upload failure"
+              data-why="The upload worked, because the origin server returns the new photo."
+            >
+              Upload failure
+            </button>
           </div>
           <div class="practice-feedback" data-feedback></div>
         </article>
@@ -55,17 +74,36 @@ command --example-flag value</code></pre>
           data-item-id="drill-2"
           data-item-label="Drill 2"
           data-answer="Connection pool"
-          data-explain-right="Exhausted database slots under burst traffic point to the connection pool."
-          data-explain-wrong="Exhausted database slots under burst traffic point to the connection pool."
+          data-explain-right="Requests wait before they get a connection, and the database is idle. The pool is too small."
         >
           <p class="practice-meta">Drill 2 of 3</p>
           <p class="practice-prompt">
-            Requests time out waiting for a free database handle during traffic spikes.
+            During traffic spikes, requests wait for a free database connection and then time out. The database CPU stays at 20%.
           </p>
           <div class="option-list is-inline">
-            <button type="button" class="option-btn" data-choice="Connection pool">Connection pool</button>
-            <button type="button" class="option-btn" data-choice="Cookie parser">Cookie parser</button>
-            <button type="button" class="option-btn" data-choice="Static bundle">Static bundle</button>
+            <button
+              type="button"
+              class="option-btn"
+              data-choice="Slow query"
+              data-why="A slow query keeps the database busy. Here the CPU is idle and requests wait before a query starts."
+            >
+              Slow query
+            </button>
+            <button
+              type="button"
+              class="option-btn"
+              data-choice="Lock contention"
+              data-why="Lock waits happen inside the database after a connection opens. Here requests wait for a connection."
+            >
+              Lock contention
+            </button>
+            <button
+              type="button"
+              class="option-btn"
+              data-choice="Connection pool"
+            >
+              Connection pool
+            </button>
           </div>
           <div class="practice-feedback" data-feedback></div>
         </article>
@@ -76,17 +114,36 @@ command --example-flag value</code></pre>
           data-item-id="drill-3"
           data-item-label="Drill 3"
           data-answer="Retry backoff"
-          data-explain-right="Tight immediate retries amplify transient outages; add retry backoff."
-          data-explain-wrong="Tight immediate retries amplify transient outages; add retry backoff."
+          data-explain-right="All clients retry at the same moment. Backoff with jitter spreads the retries out."
         >
           <p class="practice-meta">Drill 3 of 3</p>
           <p class="practice-prompt">
-            A brief upstream blip triggers a wave of synchronized retries that keeps the service down.
+            A short upstream outage ends, but retries from all clients arrive at the same moment and keep the service down.
           </p>
           <div class="option-list is-inline">
-            <button type="button" class="option-btn" data-choice="Log rotation">Log rotation</button>
-            <button type="button" class="option-btn" data-choice="Schema index">Schema index</button>
-            <button type="button" class="option-btn" data-choice="Retry backoff">Retry backoff</button>
+            <button
+              type="button"
+              class="option-btn"
+              data-choice="Retry backoff"
+            >
+              Retry backoff
+            </button>
+            <button
+              type="button"
+              class="option-btn"
+              data-choice="Rate limiter"
+              data-why="A rate limiter drops the extra calls, but the clients retry at once and keep the load high."
+            >
+              Rate limiter
+            </button>
+            <button
+              type="button"
+              class="option-btn"
+              data-choice="Request timeout"
+              data-why="A longer timeout keeps each call open longer. It does not spread the retries out."
+            >
+              Request timeout
+            </button>
           </div>
           <div class="practice-feedback" data-feedback></div>
         </article>
@@ -122,10 +179,10 @@ command --example-flag value</code></pre>
               type="button"
               class="option-btn"
               data-correct="false"
-              data-why="Repeating one slot makes answer position a mechanical shortcut."
+              data-why="Shuffled positions still let the learner rule out answers that earlier items used."
             >
               <span class="option-letter">C.</span>
-              Place every right choice in slot one
+              Shuffle the shared options in every item
             </button>
           </div>
           <div class="practice-feedback" data-feedback></div>
@@ -141,19 +198,19 @@ command --example-flag value</code></pre>
               type="button"
               class="option-btn"
               data-correct="false"
-              data-why="Browsers wrap buttons regardless; parity is about removing visual clues."
+              data-why="Fairness is a side effect. The goal is that the shape of an option gives no clue."
             >
               <span class="option-letter">A.</span>
-              So browser engines never wrap button text
+              So the quiz feels fair to learners
             </button>
             <button
               type="button"
               class="option-btn"
               data-correct="false"
-              data-why="localStorage stores small answer IDs, not full formatted button markup."
+              data-why="Line wrapping is a layout concern. The goal is to remove clues from option shape."
             >
               <span class="option-letter">B.</span>
-              So local storage keeps smaller JSON keys
+              So each option fits on one line
             </button>
             <button
               type="button"
@@ -182,6 +239,10 @@ command --example-flag value</code></pre>
           <strong data-score-pill>Score: 0/5 (0/5 answered)</strong>
           <span>Copy your results or questions back into chat for the next lesson.</span>
         </div>
+        <p class="storage-note" data-storage-note hidden>
+          This view does not save your answers. Copy your results before you leave, or open the
+          lesson file in a browser.
+        </p>
         <textarea
           class="results-note"
           data-results-note
@@ -197,7 +258,7 @@ command --example-flag value</code></pre>
       </section>
     </main>
 
-    <script src="./nav.js"></script>
-    <script src="./practice.js"></script>
+    <script src="../assets/nav.js"></script>
+    <script src="../assets/practice.js"></script>
   </body>
 </html>

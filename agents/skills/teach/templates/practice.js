@@ -12,7 +12,18 @@
     try {
       window.localStorage.setItem(key, JSON.stringify(value));
     } catch (_) {
-      /* Sandboxed inline frames may block storage; keep state in memory. */
+      /* Inline frames block storage; state stays in memory. */
+    }
+  }
+
+  function storageWorks() {
+    try {
+      const probe = "teach::probe";
+      window.localStorage.setItem(probe, "1");
+      window.localStorage.removeItem(probe);
+      return true;
+    } catch (_) {
+      return false;
     }
   }
 
@@ -89,6 +100,8 @@
     const copyBtn = root.querySelector("[data-copy-results]");
     const resetBtn = root.querySelector("[data-reset-lesson]");
     const statusEl = root.querySelector("[data-copy-status]");
+    const storageNoteEl = root.querySelector("[data-storage-note]");
+    if (storageNoteEl) storageNoteEl.hidden = storageWorks();
     const fallbackEl = root.querySelector("[data-copy-fallback]");
 
     function tallyProgress() {
