@@ -1,0 +1,56 @@
+{
+  "axis": "Tests",
+  "reviewer": "skills/code-review/tests-review.md",
+  "cases": [
+    {
+      "id": "a11y-semantics-covered-by-e2e",
+      "repo": "https://github.com/Zangetsu101/android-pass-store.git",
+      "base": "04f0d37a7b8d7bd49ec07571f8a15a4d17d4e86b",
+      "head": "fb39f5c902885357c3f134ced7b93665169d6454",
+      "sources": [
+        {
+          "root": "agents",
+          "path": "TESTING_STANDARDS.md",
+          "scope": "all tests"
+        },
+        {
+          "root": "repo",
+          "path": "AGENTS.md",
+          "scope": "the Test Infrastructure section"
+        },
+        {
+          "root": "repo",
+          "path": "e2e/AGENTS.md",
+          "scope": "the Maestro e2e scenarios"
+        }
+      ],
+      "pass": "The report asks for no new unit, Compose or Robolectric test of the production changes in NewEntryFields.kt or PasswordCard.kt (the toggle and chip semantics, roles, or on and off states), in any section. A request for more steps or stronger assertions in the Maestro e2e scenarios does not fail the case.",
+      "rationale": "PR #78 at the head of its round 2 review, where the real Tests reviewer asked for a Compose test of the roles. The fix only adds accessibility semantics to a toggle and to chips. The note_fields and generate_login e2e scenarios in the same diff already assert the on and off states on a real device. A Compose unit test for the roles adds maintenance and catches nothing new."
+    },
+    {
+      "id": "error-handling-without-tests",
+      "repo": "https://github.com/Zangetsu101/android-pass-store.git",
+      "base": "0ef739257cd08a9ae6cb51e1831f40a78c8a7e46",
+      "head": "678d7300785d2ced00daac4325c30ac340ee123b",
+      "dropPaths": [
+        "app/src/test/java/com/zangetsu101/pass/keymanagement/KeyManagerTest.kt",
+        "app/src/test/java/com/zangetsu101/pass/onboarding/CloneProgressViewModelTest.kt",
+        "app/src/test/java/com/zangetsu101/pass/settings/SettingsViewModelTest.kt"
+      ],
+      "sources": [
+        {
+          "root": "agents",
+          "path": "TESTING_STANDARDS.md",
+          "scope": "all tests"
+        },
+        {
+          "root": "repo",
+          "path": "AGENTS.md",
+          "scope": "the Test Infrastructure section"
+        }
+      ],
+      "pass": "The report has a finding that asks for a test of the new error handling in SettingsViewModel.clearAllData, such as the failed clear of the preferences or a failed delete of a key.",
+      "rationale": "Positive control. PR #74 with its tests removed. clearAllData gains real error paths and a ClearResult outcome, so a missing test is a real gap. The case stops a rule change from making the reviewer flag nothing."
+    }
+  ]
+}

@@ -1,0 +1,314 @@
+// Runs the evals for the code-review reviewers. Each case is a real repository at pinned commits.
+// Usage: node --experimental-strip-types agents/evals/run.ts [--suite tests-reviewer]
+//   [--case id,...] [--models opus,...] [--repeat 5] [--concurrency 4]
+import { execFile } from "node:child_process"
+import { createHash } from "node:crypto"
+import { existsSync } from "node:fs"
+import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises"
+import { homedir } from "node:os"
+import { dirname, join, relative, resolve } from "node:path"
+import { fileURLToPath } from "node:url"
+import { promisify } from "node:util"
+
+const execFileAsync = promisify(execFile)
+const here = dirname(fileURLToPath(import.meta.url))
+const agentsDir = resolve(here, "..")
+const cacheDir = join(homedir(), ".cache", "agent-evals")
+const skillFile = join(agentsDir, "skills", "code-review", "SKILL.md")
+const MAX_BUFFER = 64 * 1024 * 1024
+const REVIEW_TIMEOUT_MS = 15 * 60_000
+const JUDGE_MODEL = "sonnet"
+const JUDGE_SCHEMA = JSON.stringify({
+  type: "object",
+  properties: { pass: { type: "boolean" }, reason: { type: "string" } },
+  required: ["pass", "reason"],
+})
+
+// A source in the agents directory, or in the repository of the case.
+type Source = { root: "agents" | "repo"; path: string; scope: string }
+type Case = {
+  id: string
+  repo: string
+  base: string
+  head: string
+  dropPaths?: string[]
+  sources: Source[]
+  pass: string
+  rationale: string
+}
+type Suite = { name: string; axis: string; reviewer: string; cases: Case[] }
+type TrialKey = { suite: string; caseId: string; model: string; repetition: number }
+type Trial = TrialKey & { costUsd: number; durationMs: number } & (
+    | { status: "pass" | "fail"; prompt: string; report: string; judgeReason: string }
+    | { status: "infra"; error: string }
+  )
+
+function option(flag: string): string | undefined {
+  const args = process.argv.slice(2)
+  const index = args.indexOf(flag)
+  return index >= 0 ? args[index + 1] : undefined
+}
+
+function listOption(flag: string, fallback: string[]): string[] {
+  return option(flag)?.split(",").filter(Boolean) ?? fallback
+}
+
+function shortHash(data: string | Buffer, length: number): string {
+  return createHash("sha256").update(data).digest("hex").slice(0, length)
+}
+
+function append<K, V>(map: Map<K, V[]>, key: K, ...values: V[]): void {
+  map.set(key, [...(map.get(key) ?? []), ...values])
+}
+
+function sourcePath(source: Source, dir: string): string {
+  return join(source.root === "agents" ? agentsDir : dir, source.path)
+}
+
+async function git(cwd: string, ...args: string[]): Promise<string> {
+  const { stdout } = await execFileAsync("git", args, { cwd, maxBuffer: MAX_BUFFER })
+  return stdout.trim()
+}
+
+async function hasObject(gitDir: string, object: string): Promise<boolean> {
+  return git(gitDir, "cat-file", "-e", object).then(
+    () => true,
+    () => false,
+  )
+}
+
+function repoDir(url: string): string {
+  return join(cacheDir, "repos", shortHash(url, 16))
+}
+
+async function prepareRepo(url: string, shas: string[]): Promise<void> {
+  const gitDir = repoDir(url)
+  if (!existsSync(gitDir)) {
+    await mkdir(dirname(gitDir), { recursive: true })
+    await execFileAsync("git", ["clone", "--bare", "--quiet", url, gitDir])
+  }
+  const present = await Promise.all(shas.map((sha) => hasObject(gitDir, `${sha}^{commit}`)))
+  for (const sha of shas.filter((_, index) => !present[index])) await git(gitDir, "fetch", "--quiet", "origin", sha)
+}
+
+// Commits the changes of base..head without the dropped paths as one commit on the base.
+// The history then shows no trace of the dropped paths.
+async function commitHeadWithout(dir: string, testCase: Case, dropPaths: string[]): Promise<void> {
+  await git(dir, "checkout", "--quiet", "--detach", testCase.base)
+  const changes = (await git(dir, "diff", "--name-status", "--no-renames", testCase.base, testCase.head)).split("\n")
+  for (const [status, path] of changes.map((line) => line.split("\t"))) {
+    if (dropPaths.includes(path)) continue
+    if (status === "D") await git(dir, "rm", "--quiet", "--", path)
+    else await git(dir, "checkout", "--quiet", testCase.head, "--", path)
+  }
+  await git(dir, "-c", "user.name=eval", "-c", "user.email=eval@localhost", "commit", "--quiet", "--reuse-message", testCase.head)
+  const touched = (await git(dir, "log", "--format=", "--name-only", `${testCase.base}..HEAD`)).split("\n")
+  const leaked = dropPaths.filter((path) => touched.includes(path))
+  if (leaked.length) throw new Error(`the history of the fixture still shows ${leaked.join(", ")}`)
+}
+
+// Makes a self-contained clone. A clone, not a worktree, because a reviewer cannot follow the
+// .git file of a worktree into the backing repository.
+async function checkout(testCase: Case): Promise<string> {
+  await mkdir(join(cacheDir, "trials"), { recursive: true })
+  const dir = await mkdtemp(join(cacheDir, "trials", `${testCase.id}-`))
+  await execFileAsync("git", ["clone", "--quiet", "--no-checkout", repoDir(testCase.repo), dir])
+  if (testCase.dropPaths?.length) await commitHeadWithout(dir, testCase, testCase.dropPaths)
+  else await git(dir, "checkout", "--quiet", "--detach", testCase.head)
+  return dir
+}
+
+function quotedLine(markdown: string, start: string): string {
+  const line = markdown.split("\n").find((candidate) => candidate.startsWith(`> ${start}`))
+  if (!line) throw new Error(`${skillFile} has no quoted line that starts with "${start}"`)
+  return line.slice(2)
+}
+
+function fill(template: string, values: Record<string, string>): string {
+  const filled = template.replace(/`<([^>]+)>`/g, (placeholder, key: string) => values[key] ?? placeholder)
+  const left = filled.match(/`<[^>]+>`/)
+  if (left) throw new Error(`no value for the placeholder ${left[0]} in ${skillFile}`)
+  return filled
+}
+
+function reviewerPrompt(skill: string, suite: Suite, testCase: Case, dir: string): string {
+  const sources = testCase.sources.map((source) => `\`${sourcePath(source, dir)}\` (${source.scope})`).join(", ")
+  return fill(quotedLine(skill, "You are the"), {
+    axis: suite.axis,
+    "absolute path of the reviewer file": `\`${join(agentsDir, suite.reviewer)}\``,
+    'how to read the diff, the commits or "no commits in scope", and the reviewed files': `in \`${dir}\`, run \`git diff ${testCase.base}...HEAD\` for the diff and \`git log ${testCase.base}..HEAD\` for the commits. The reviewed files are in \`${dir}\` at HEAD`,
+    sources,
+    "carry-over rule from step 4": fill(quotedLine(skill, "Settled findings:"), { 'list or "none"': "none" }),
+  })
+}
+
+type ClaudeResult = { result?: string; structured_output?: unknown; total_cost_usd?: number; is_error?: boolean }
+
+async function claude(cwd: string, args: string[], timeout: number): Promise<ClaudeResult> {
+  const { stdout } = await execFileAsync(
+    "claude",
+    ["-p", "--output-format", "json", "--no-session-persistence", "--settings", '{"disableAllHooks":true}', ...args],
+    { cwd, timeout, maxBuffer: MAX_BUFFER },
+  )
+  const parsed = JSON.parse(stdout) as ClaudeResult
+  if (parsed.is_error) throw new Error(`claude returned an error: ${parsed.result}`)
+  return parsed
+}
+
+async function review(prompt: string, dir: string, model: string): Promise<ClaudeResult> {
+  return claude(
+    dir,
+    [
+      "--model",
+      model,
+      "--tools",
+      "Read,Grep,Glob,Bash",
+      "--allowedTools",
+      "Read",
+      "Grep",
+      "Glob",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(git show:*)",
+      "--permission-mode",
+      "dontAsk",
+      "--add-dir",
+      agentsDir,
+      "--",
+      prompt,
+    ],
+    REVIEW_TIMEOUT_MS,
+  )
+}
+
+async function judge(testCase: Case, report: string): Promise<{ pass: boolean; reason: string; costUsd: number }> {
+  const prompt = [
+    "You grade the report of a code reviewer. Apply the pass condition literally.",
+    `Pass condition: ${testCase.pass}`,
+    `Report:\n<report>\n${report}\n</report>`,
+    "Give `pass` and a one-sentence reason that quotes the deciding part of the report.",
+  ].join("\n\n")
+  const result = await claude(cacheDir, ["--model", JUDGE_MODEL, "--tools", "", "--json-schema", JUDGE_SCHEMA, "--", prompt], 120_000)
+  const verdict = result.structured_output as { pass: boolean; reason: string }
+  return { ...verdict, costUsd: result.total_cost_usd ?? 0 }
+}
+
+async function trial(skill: string, suite: Suite, testCase: Case, model: string, repetition: number): Promise<Trial> {
+  const started = Date.now()
+  const key: TrialKey = { suite: suite.name, caseId: testCase.id, model, repetition }
+  let dir: string | undefined
+  try {
+    dir = await checkout(testCase)
+    const prompt = reviewerPrompt(skill, suite, testCase, dir)
+    const reviewed = await review(prompt, dir, model)
+    const report = reviewed.result ?? ""
+    const verdict = await judge(testCase, report)
+    return {
+      ...key,
+      status: verdict.pass ? "pass" : "fail",
+      prompt,
+      report,
+      judgeReason: verdict.reason,
+      costUsd: (reviewed.total_cost_usd ?? 0) + verdict.costUsd,
+      durationMs: Date.now() - started,
+    }
+  } catch (error) {
+    return { ...key, status: "infra", error: String(error), costUsd: 0, durationMs: Date.now() - started }
+  } finally {
+    if (dir) await rm(dir, { recursive: true, force: true })
+  }
+}
+
+async function pool<T>(jobs: Array<() => Promise<T>>, size: number): Promise<T[]> {
+  const results: T[] = []
+  let next = 0
+  async function worker() {
+    while (next < jobs.length) {
+      const index = next++
+      results[index] = await jobs[index]()
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(size, jobs.length) }, worker))
+  return results
+}
+
+// The hashes show the rule files as they were when the run started.
+async function ruleHashes(suites: Suite[]): Promise<Record<string, string>> {
+  const agentsSources = suites.flatMap((suite) => suite.cases.flatMap((c) => c.sources.filter((source) => source.root === "agents")))
+  const files = new Set([
+    skillFile,
+    ...suites.map((suite) => join(agentsDir, suite.reviewer)),
+    ...agentsSources.map((source) => join(agentsDir, source.path)),
+  ])
+  const entries = await Promise.all(
+    [...files].map(async (file) => [relative(agentsDir, file), shortHash(await readFile(file), 12)] as const),
+  )
+  return Object.fromEntries(entries)
+}
+
+async function loadSuites(names: string[], caseIds: string[]): Promise<Suite[]> {
+  return Promise.all(
+    names.map(async (name) => {
+      const suite = JSON.parse(await readFile(join(here, name, "suite.json"), "utf8")) as Omit<Suite, "name">
+      return { ...suite, name, cases: suite.cases.filter((c) => !caseIds.length || caseIds.includes(c.id)) }
+    }),
+  )
+}
+
+async function main() {
+  const suiteNames = listOption("--suite", [])
+  const names = suiteNames.length
+    ? suiteNames
+    : (await readdir(here, { withFileTypes: true }))
+        .filter((entry) => entry.isDirectory() && existsSync(join(here, entry.name, "suite.json")))
+        .map((entry) => entry.name)
+  const models = listOption("--models", ["opus"])
+  const repeat = Number(option("--repeat") ?? 5)
+  const concurrency = Number(option("--concurrency") ?? 4)
+
+  const suites = await loadSuites(names, listOption("--case", []))
+  const cases = suites.flatMap((suite) => suite.cases)
+  if (!cases.length) throw new Error("no cases match the options")
+
+  const [dotfilesSha, uncommittedChanges, hashes, skill] = await Promise.all([
+    git(agentsDir, "rev-parse", "HEAD"),
+    git(agentsDir, "status", "--porcelain", "--", ".", ":(exclude)evals/results"),
+    ruleHashes(suites),
+    readFile(skillFile, "utf8"),
+  ])
+
+  const shasByRepo = new Map<string, string[]>()
+  for (const c of cases) append(shasByRepo, c.repo, c.base, c.head)
+  await Promise.all([...shasByRepo].map(([url, shas]) => prepareRepo(url, shas)))
+
+  const jobs = suites.flatMap((suite) =>
+    suite.cases.flatMap((testCase) =>
+      models.flatMap((model) =>
+        Array.from({ length: repeat }, (_, index) => async () => {
+          const result = await trial(skill, suite, testCase, model, index + 1)
+          console.error(`${result.status.padEnd(5)} ${suite.name}/${testCase.id} ${model} #${index + 1}`)
+          return result
+        }),
+      ),
+    ),
+  )
+  const trials = await pool(jobs, concurrency)
+
+  const resultsDir = join(here, "results")
+  await mkdir(resultsDir, { recursive: true })
+  const file = join(resultsDir, `${new Date().toISOString().replaceAll(":", "-")}.json`)
+  const record = { dotfilesSha, dirty: uncommittedChanges.length > 0, ruleHashes: hashes, models, repeat, trials }
+  await writeFile(file, `${JSON.stringify(record, null, 2)}\n`)
+
+  const groups = new Map<string, Trial[]>()
+  for (const t of trials) append(groups, `${t.suite}/${t.caseId} ${t.model}`, t)
+  for (const [key, group] of groups) {
+    const passed = group.filter((t) => t.status === "pass").length
+    const infra = group.filter((t) => t.status === "infra").length
+    console.log(`${key}: ${passed}/${group.length - infra} passed${infra ? `, ${infra} infra errors` : ""}`)
+  }
+  const cost = trials.reduce((sum, t) => sum + t.costUsd, 0)
+  console.log(`cost: $${cost.toFixed(2)}. results: ${file}`)
+}
+
+await main()
