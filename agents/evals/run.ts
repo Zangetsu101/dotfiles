@@ -24,8 +24,7 @@ const JUDGE_SCHEMA = JSON.stringify({
   required: ["pass", "reason"],
 })
 
-// A source in the agents directory, or in the repository of the case.
-type Source = { root: "agents" | "repo"; path: string; scope: string }
+type Source = { root: "agents" | "caseRepo"; path: string; scope: string }
 type Case = {
   id: string
   repo: string
@@ -43,14 +42,20 @@ type Trial = TrialKey & { costUsd: number; durationMs: number } & (
     | { status: "infra"; error: string }
   )
 
-function option(flag: string): string | undefined {
+function flagValue(flag: string): string | undefined {
   const args = process.argv.slice(2)
   const index = args.indexOf(flag)
   return index >= 0 ? args[index + 1] : undefined
 }
 
 function listOption(flag: string, fallback: string[]): string[] {
-  return option(flag)?.split(",").filter(Boolean) ?? fallback
+  return flagValue(flag)?.split(",").filter(Boolean) ?? fallback
+}
+
+function positiveInteger(flag: string, fallback: number): number {
+  const value = Number(flagValue(flag) ?? fallback)
+  if (!Number.isInteger(value) || value < 1) throw new Error(`${flag} must be a positive integer`)
+  return value
 }
 
 function shortHash(data: string | Buffer, length: number): string {
@@ -92,7 +97,6 @@ async function prepareRepo(url: string, shas: string[]): Promise<void> {
 }
 
 // Commits the changes of base..head without the dropped paths as one commit on the base.
-// The history then shows no trace of the dropped paths.
 async function commitHeadWithout(dir: string, testCase: Case, dropPaths: string[]): Promise<void> {
   await git(dir, "checkout", "--quiet", "--detach", testCase.base)
   const changes = (await git(dir, "diff", "--name-status", "--no-renames", testCase.base, testCase.head)).split("\n")
@@ -102,14 +106,15 @@ async function commitHeadWithout(dir: string, testCase: Case, dropPaths: string[
     else await git(dir, "checkout", "--quiet", testCase.head, "--", path)
   }
   await git(dir, "-c", "user.name=eval", "-c", "user.email=eval@localhost", "commit", "--quiet", "--reuse-message", testCase.head)
-  const touched = (await git(dir, "log", "--format=", "--name-only", `${testCase.base}..HEAD`)).split("\n")
-  const leaked = dropPaths.filter((path) => touched.includes(path))
-  if (leaked.length) throw new Error(`the history of the fixture still shows ${leaked.join(", ")}`)
+  const differences = (await git(dir, "diff", "--name-only", "HEAD", testCase.head)).split("\n").sort()
+  if (differences.join("\n") !== [...dropPaths].sort().join("\n")) {
+    throw new Error(`the fixture differs from ${testCase.head} in ${differences.join(", ")}, not in the dropped paths`)
+  }
 }
 
-// Makes a self-contained clone. A clone, not a worktree, because a reviewer cannot follow the
-// .git file of a worktree into the backing repository.
-async function checkout(testCase: Case): Promise<string> {
+// Makes a self-contained clone. It uses a clone and not a worktree, because a reviewer cannot
+// follow the .git file of a worktree into the backing repository.
+async function prepareFixture(testCase: Case): Promise<string> {
   await mkdir(join(cacheDir, "trials"), { recursive: true })
   const dir = await mkdtemp(join(cacheDir, "trials", `${testCase.id}-`))
   await execFileAsync("git", ["clone", "--quiet", "--no-checkout", repoDir(testCase.repo), dir])
@@ -189,8 +194,11 @@ async function judge(testCase: Case, report: string): Promise<{ pass: boolean; r
     "Give `pass` and a one-sentence reason that quotes the deciding part of the report.",
   ].join("\n\n")
   const result = await claude(cacheDir, ["--model", JUDGE_MODEL, "--tools", "", "--json-schema", JUDGE_SCHEMA, "--", prompt], 120_000)
-  const verdict = result.structured_output as { pass: boolean; reason: string }
-  return { ...verdict, costUsd: result.total_cost_usd ?? 0 }
+  const verdict = result.structured_output as { pass?: unknown; reason?: unknown } | undefined
+  if (typeof verdict?.pass !== "boolean" || typeof verdict.reason !== "string") {
+    throw new Error(`the judge gave no verdict: ${JSON.stringify(result.structured_output)}`)
+  }
+  return { pass: verdict.pass, reason: verdict.reason, costUsd: result.total_cost_usd ?? 0 }
 }
 
 async function trial(skill: string, suite: Suite, testCase: Case, model: string, repetition: number): Promise<Trial> {
@@ -198,10 +206,11 @@ async function trial(skill: string, suite: Suite, testCase: Case, model: string,
   const key: TrialKey = { suite: suite.name, caseId: testCase.id, model, repetition }
   let dir: string | undefined
   try {
-    dir = await checkout(testCase)
+    dir = await prepareFixture(testCase)
     const prompt = reviewerPrompt(skill, suite, testCase, dir)
     const reviewed = await review(prompt, dir, model)
     const report = reviewed.result ?? ""
+    if (!report.trim()) throw new Error("the reviewer gave an empty report")
     const verdict = await judge(testCase, report)
     return {
       ...key,
@@ -232,7 +241,6 @@ async function pool<T>(jobs: Array<() => Promise<T>>, size: number): Promise<T[]
   return results
 }
 
-// The hashes show the rule files as they were when the run started.
 async function ruleHashes(suites: Suite[]): Promise<Record<string, string>> {
   const agentsSources = suites.flatMap((suite) => suite.cases.flatMap((c) => c.sources.filter((source) => source.root === "agents")))
   const files = new Set([
@@ -263,8 +271,8 @@ async function main() {
         .filter((entry) => entry.isDirectory() && existsSync(join(here, entry.name, "suite.json")))
         .map((entry) => entry.name)
   const models = listOption("--models", ["opus"])
-  const repeat = Number(option("--repeat") ?? 5)
-  const concurrency = Number(option("--concurrency") ?? 4)
+  const repeat = positiveInteger("--repeat", 5)
+  const concurrency = positiveInteger("--concurrency", 4)
 
   const suites = await loadSuites(names, listOption("--case", []))
   const cases = suites.flatMap((suite) => suite.cases)
@@ -272,7 +280,8 @@ async function main() {
 
   const [dotfilesSha, uncommittedChanges, hashes, skill] = await Promise.all([
     git(agentsDir, "rev-parse", "HEAD"),
-    git(agentsDir, "status", "--porcelain", "--", ".", ":(exclude)evals/results"),
+    // The reviewer also loads rules from outside agents/, such as claude/CLAUDE.md.
+    git(agentsDir, "status", "--porcelain", "--", ":(top)", ":(top,exclude)agents/evals/results"),
     ruleHashes(suites),
     readFile(skillFile, "utf8"),
   ])

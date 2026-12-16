@@ -14,12 +14,12 @@
           "scope": "all tests"
         },
         {
-          "root": "repo",
+          "root": "caseRepo",
           "path": "AGENTS.md",
           "scope": "the Test Infrastructure section"
         },
         {
-          "root": "repo",
+          "root": "caseRepo",
           "path": "e2e/AGENTS.md",
           "scope": "the Maestro e2e scenarios"
         }
@@ -44,7 +44,7 @@
           "scope": "all tests"
         },
         {
-          "root": "repo",
+          "root": "caseRepo",
           "path": "AGENTS.md",
           "scope": "the Test Infrastructure section"
         }
