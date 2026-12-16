@@ -4,8 +4,9 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 import http from "node:http";
+import os from "node:os";
 import path from "node:path";
-import { after, before, describe, test } from "node:test";
+import { after, before, beforeEach, describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 const SCRIPTS_DIR = path.dirname(fileURLToPath(import.meta.url));
@@ -29,7 +30,7 @@ const MULTI_LESSON_NAV_JS = NAV_JS.replace(
 );
 
 function navFixtureHtml(lessonId, includeNav = true) {
-  const navMarkup = includeNav ? '<nav data-course-nav></nav>' : "";
+  const navMarkup = includeNav ? "<nav data-course-nav></nav>" : "";
   const rootAttr = lessonId ? ` data-lesson-id="${lessonId}"` : "";
   return `<!doctype html>
 <html>
@@ -40,7 +41,10 @@ function navFixtureHtml(lessonId, includeNav = true) {
 </html>`;
 }
 
-function practiceFixtureHtml(lessonId, { breakStorage = false, rejectClipboard = false } = {}) {
+function practiceFixtureHtml(
+  lessonId,
+  { breakStorage = false, rejectClipboard = false, execCopyResult = false, includeLessonRoot = true } = {}
+) {
   const preamble = [];
   if (breakStorage) {
     preamble.push(`
@@ -56,7 +60,7 @@ function practiceFixtureHtml(lessonId, { breakStorage = false, rejectClipboard =
         configurable: true,
         value: { writeText: () => Promise.reject(new Error("Clipboard denied")) }
       });
-      document.execCommand = () => false;
+      document.execCommand = () => ${execCopyResult ? "true" : "false"};
     `);
   } else {
     preamble.push(`
@@ -73,6 +77,10 @@ function practiceFixtureHtml(lessonId, { breakStorage = false, rejectClipboard =
     `);
   }
 
+  const rootAttrs = includeLessonRoot
+    ? ` data-lesson-id="${lessonId}" data-lesson-title="01 · Test Lesson"`
+    : "";
+
   return `<!doctype html>
 <html>
   <head>
@@ -80,7 +88,7 @@ function practiceFixtureHtml(lessonId, { breakStorage = false, rejectClipboard =
     <script>${preamble.join("\n")}</script>
   </head>
   <body>
-    <main data-lesson-id="${lessonId}" data-lesson-title="01 · Test Lesson">
+    <main${rootAttrs}>
       <div data-drill>
         <article
           data-drill-item
@@ -92,18 +100,34 @@ function practiceFixtureHtml(lessonId, { breakStorage = false, rejectClipboard =
         >
           <button type="button" class="option-btn" data-choice="Pod">Pod</button>
           <button type="button" class="option-btn" data-choice="Service">Service</button>
+          <button type="button" class="option-btn" data-choice="Ingress">Ingress</button>
           <div class="practice-feedback" data-feedback></div>
         </article>
       </div>
       <div data-quiz>
         <article data-question data-q-id="q1" data-q-label="Q1">
-          <button type="button" class="option-btn" data-correct="" data-why="Boolean attribute counts as true.">
+          <button type="button" class="option-btn" data-correct="true" data-why="Services keep a stable ClusterIP.">
             <span class="option-letter">A.</span>
             Stable virtual IP
           </button>
           <button type="button" class="option-btn" data-correct="false" data-why="Pods get ephemeral IPs.">
             <span class="option-letter">B.</span>
             Ephemeral pod address
+          </button>
+          <button type="button" class="option-btn" data-correct="false" data-why="ConfigMaps store data.">
+            <span class="option-letter">C.</span>
+            Key-value config store
+          </button>
+          <div class="practice-feedback" data-feedback></div>
+        </article>
+        <article data-question data-q-id="q2" data-q-label="Q2">
+          <button type="button" class="option-btn" data-correct="" data-why="Boolean attribute counts as true.">
+            <span class="option-letter">A.</span>
+            Boolean true option
+          </button>
+          <button type="button" class="option-btn" data-correct="false" data-why="Not this distractor.">
+            <span class="option-letter">B.</span>
+            False distractor option
           </button>
           <div class="practice-feedback" data-feedback></div>
         </article>
@@ -194,9 +218,17 @@ class CdpSession {
 }
 
 async function launchBrowser() {
+  const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), "teach-test-chrome-"));
   const proc = spawn(
     "chromium",
-    ["--headless=new", "--no-sandbox", "--disable-gpu", "--remote-debugging-port=0", "about:blank"],
+    [
+      "--headless=new",
+      "--no-sandbox",
+      "--disable-gpu",
+      `--user-data-dir=${userDataDir}`,
+      "--remote-debugging-port=0",
+      "about:blank"
+    ],
     { stdio: ["ignore", "pipe", "pipe"] }
   );
 
@@ -227,13 +259,14 @@ async function launchBrowser() {
   });
 
   const session = new CdpSession(ws);
-  await session.send("Page.enable");
-  await session.send("Runtime.enable");
+  await Promise.all([session.send("Page.enable"), session.send("Runtime.enable")]);
   return {
     session,
     async close() {
       ws.close();
       proc.kill("SIGKILL");
+      await new Promise((resolve) => proc.once("exit", resolve));
+      fs.rmSync(userDataDir, { recursive: true, force: true });
     }
   };
 }
@@ -246,6 +279,11 @@ let page;
 before(async () => {
   server = http.createServer((req, res) => {
     const url = new URL(req.url, "http://127.0.0.1");
+    if (url.pathname === "/blank") {
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+      res.end("<!doctype html><html><body></body></html>");
+      return;
+    }
     if (url.pathname === "/nav-multi.js") {
       res.writeHead(200, { "content-type": "application/javascript; charset=utf-8" });
       res.end(MULTI_LESSON_NAV_JS);
@@ -272,18 +310,27 @@ before(async () => {
       const id = url.searchParams.get("id") || "0001-test";
       const breakStorage = url.searchParams.get("storage") === "throw";
       const rejectClipboard = url.searchParams.get("clipboard") === "reject";
+      const execCopyResult = url.searchParams.get("execCopy") === "true";
+      const includeLessonRoot = url.searchParams.get("root") !== "0";
       res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
-      res.end(practiceFixtureHtml(id, { breakStorage, rejectClipboard }));
+      res.end(
+        practiceFixtureHtml(id, { breakStorage, rejectClipboard, execCopyResult, includeLessonRoot })
+      );
       return;
     }
     res.writeHead(404);
     res.end("Not found");
   });
 
-  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const listenPromise = new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  [, browser] = await Promise.all([listenPromise, launchBrowser()]);
   baseUrl = `http://127.0.0.1:${server.address().port}`;
-  browser = await launchBrowser();
   page = browser.session;
+});
+
+beforeEach(async () => {
+  await page.goto(`${baseUrl}/blank`);
+  await page.eval(`localStorage.clear()`);
 });
 
 after(async () => {
@@ -292,35 +339,65 @@ after(async () => {
 });
 
 describe("templates/nav.js", () => {
-  test("renders links, aria-current, and prev/next across first, middle, last, and unmatched boundaries", async () => {
+  test("renders links, aria-current, and prev/next across first, middle, last, unmatched, and missing lesson-id", async () => {
     const cases = [
       {
-        id: "0001-first",
-        currentHref: "./0001-first.html",
-        stepLinks: [{ label: "Next →", href: "./0002-middle.html" }]
+        query: "?id=0001-first",
+        expectedList: [
+          { label: "01 · First", href: "./0001-first.html", current: "page" },
+          { label: "02 · Middle", href: "./0002-middle.html", current: null },
+          { label: "03 · Last", href: "./0003-last.html", current: null },
+          { label: "Cheatsheet", href: "../reference/cheatsheet.html", current: null }
+        ],
+        expectedSteps: [{ label: "Next →", href: "./0002-middle.html", current: null }]
       },
       {
-        id: "0002-middle",
-        currentHref: "./0002-middle.html",
-        stepLinks: [
-          { label: "← Prev", href: "./0001-first.html" },
-          { label: "Next →", href: "./0003-last.html" }
+        query: "?id=0002-middle",
+        expectedList: [
+          { label: "01 · First", href: "./0001-first.html", current: null },
+          { label: "02 · Middle", href: "./0002-middle.html", current: "page" },
+          { label: "03 · Last", href: "./0003-last.html", current: null },
+          { label: "Cheatsheet", href: "../reference/cheatsheet.html", current: null }
+        ],
+        expectedSteps: [
+          { label: "← Prev", href: "./0001-first.html", current: null },
+          { label: "Next →", href: "./0003-last.html", current: null }
         ]
       },
       {
-        id: "0003-last",
-        currentHref: "./0003-last.html",
-        stepLinks: [{ label: "← Prev", href: "./0002-middle.html" }]
+        query: "?id=0003-last",
+        expectedList: [
+          { label: "01 · First", href: "./0001-first.html", current: null },
+          { label: "02 · Middle", href: "./0002-middle.html", current: null },
+          { label: "03 · Last", href: "./0003-last.html", current: "page" },
+          { label: "Cheatsheet", href: "../reference/cheatsheet.html", current: null }
+        ],
+        expectedSteps: [{ label: "← Prev", href: "./0002-middle.html", current: null }]
       },
       {
-        id: "9999-missing",
-        currentHref: null,
-        stepLinks: []
+        query: "?id=9999-missing",
+        expectedList: [
+          { label: "01 · First", href: "./0001-first.html", current: null },
+          { label: "02 · Middle", href: "./0002-middle.html", current: null },
+          { label: "03 · Last", href: "./0003-last.html", current: null },
+          { label: "Cheatsheet", href: "../reference/cheatsheet.html", current: null }
+        ],
+        expectedSteps: []
+      },
+      {
+        query: "",
+        expectedList: [
+          { label: "01 · First", href: "./0001-first.html", current: null },
+          { label: "02 · Middle", href: "./0002-middle.html", current: null },
+          { label: "03 · Last", href: "./0003-last.html", current: null },
+          { label: "Cheatsheet", href: "../reference/cheatsheet.html", current: null }
+        ],
+        expectedSteps: []
       }
     ];
 
     for (const c of cases) {
-      await page.goto(`${baseUrl}/nav?id=${c.id}`);
+      await page.goto(`${baseUrl}/nav${c.query}`);
       const rendered = await page.eval(`(() => {
         const groups = Array.from(document.querySelectorAll("[data-course-nav] > .course-nav-links"));
         const toLinks = (el) => Array.from(el.querySelectorAll("a")).map((a) => ({
@@ -335,21 +412,8 @@ describe("templates/nav.js", () => {
       })()`);
 
       assert.deepEqual(page.exceptions, []);
-      assert.deepEqual(
-        rendered.list.map((l) => [l.label, l.href]),
-        [
-          ["01 · First", "./0001-first.html"],
-          ["02 · Middle", "./0002-middle.html"],
-          ["03 · Last", "./0003-last.html"],
-          ["Cheatsheet", "../reference/cheatsheet.html"]
-        ]
-      );
-      const currentLinks = rendered.list.filter((l) => l.current === "page").map((l) => l.href);
-      assert.deepEqual(currentLinks, c.currentHref ? [c.currentHref] : []);
-      assert.deepEqual(
-        rendered.steps.map((l) => ({ label: l.label, href: l.href })),
-        c.stepLinks
-      );
+      assert.deepEqual(rendered.list, c.expectedList);
+      assert.deepEqual(rendered.steps, c.expectedSteps);
     }
   });
 
@@ -362,38 +426,59 @@ describe("templates/nav.js", () => {
 });
 
 describe("templates/practice.js", () => {
-  test("scores drills and quizzes (including boolean data-correct), persists across reload, copies results, and resets", async () => {
+  test("scores drills and quizzes (true and boolean attributes), restores DOM state across reload, copies results, and clears storage on reset", async () => {
     await page.goto(`${baseUrl}/practice?id=lesson-persist`);
-    await page.eval(`localStorage.clear()`);
-    await page.reload();
 
+    const beforeCopy = await page.eval(`(async () => {
+      document.querySelector("[data-copy-results]").click();
+      await Promise.resolve();
+      return {
+        score: document.querySelector("[data-score-pill]").textContent,
+        copied: window.__copiedText
+      };
+    })()`);
+
+    assert.equal(beforeCopy.score, "Score: 0/3 (0/3 answered)");
     assert.equal(
-      await page.eval(`document.querySelector("[data-score-pill]").textContent`),
-      "Score: 0/2 (0/2 answered)"
+      beforeCopy.copied,
+      "Lesson 01 · Test Lesson results: 0/3 correct (0/3 answered).\nUnanswered: 3 item(s)."
     );
 
     const afterClicks = await page.eval(`(() => {
       document.querySelector('[data-choice="Service"]').click();
-      document.querySelector('[data-question] [data-correct=""]').click();
+      document.querySelector('[data-q-id="q1"] [data-correct="true"]').click();
+      document.querySelector('[data-q-id="q2"] [data-correct=""]').click();
       const note = document.querySelector("[data-results-note]");
       note.value = "Clarify Pod vs Service";
       note.dispatchEvent(new Event("input"));
       return {
         score: document.querySelector("[data-score-pill]").textContent,
         drillFeedback: document.querySelector("[data-drill-item] [data-feedback]").textContent,
-        quizFeedback: document.querySelector("[data-question] [data-feedback]").textContent,
-        wrongBtnClasses: Array.from(document.querySelector('[data-choice="Service"]').classList),
-        rightBtnClasses: Array.from(document.querySelector('[data-choice="Pod"]').classList),
+        drillFeedbackClasses: Array.from(document.querySelector("[data-drill-item] [data-feedback]").classList),
+        q1Feedback: document.querySelector('[data-q-id="q1"] [data-feedback]').textContent,
+        q1FeedbackClasses: Array.from(document.querySelector('[data-q-id="q1"] [data-feedback]').classList),
+        q2Feedback: document.querySelector('[data-q-id="q2"] [data-feedback]').textContent,
+        drillWrongBtnClasses: Array.from(document.querySelector('[data-choice="Service"]').classList),
+        drillRightBtnClasses: Array.from(document.querySelector('[data-choice="Pod"]').classList),
+        drillDimmedBtnClasses: Array.from(document.querySelector('[data-choice="Ingress"]').classList),
+        q1RightBtnClasses: Array.from(document.querySelector('[data-q-id="q1"] [data-correct="true"]').classList),
+        q1DimmedBtnClasses: Array.from(document.querySelectorAll('[data-q-id="q1"] [data-correct="false"]')[0].classList),
         allDisabled: Array.from(document.querySelectorAll(".option-btn")).every((b) => b.disabled)
       };
     })()`);
 
     assert.deepEqual(page.exceptions, []);
-    assert.equal(afterClicks.score, "Score: 1/2 (2/2 answered)");
+    assert.equal(afterClicks.score, "Score: 2/3 (3/3 answered)");
     assert.equal(afterClicks.drillFeedback, "Not quite — Pick Pod for container execution.");
-    assert.equal(afterClicks.quizFeedback, "Correct — Boolean attribute counts as true.");
-    assert.ok(afterClicks.wrongBtnClasses.includes("is-wrong"));
-    assert.ok(afterClicks.rightBtnClasses.includes("is-correct"));
+    assert.deepEqual(afterClicks.drillFeedbackClasses, ["practice-feedback", "is-visible", "is-bad"]);
+    assert.equal(afterClicks.q1Feedback, "Correct — Services keep a stable ClusterIP.");
+    assert.deepEqual(afterClicks.q1FeedbackClasses, ["practice-feedback", "is-visible", "is-good"]);
+    assert.equal(afterClicks.q2Feedback, "Correct — Boolean attribute counts as true.");
+    assert.deepEqual(afterClicks.drillWrongBtnClasses, ["option-btn", "is-wrong"]);
+    assert.deepEqual(afterClicks.drillRightBtnClasses, ["option-btn", "is-correct"]);
+    assert.deepEqual(afterClicks.drillDimmedBtnClasses, ["option-btn", "is-dimmed"]);
+    assert.deepEqual(afterClicks.q1RightBtnClasses, ["option-btn", "is-correct"]);
+    assert.deepEqual(afterClicks.q1DimmedBtnClasses, ["option-btn", "is-dimmed"]);
     assert.equal(afterClicks.allDisabled, true);
 
     await page.reload();
@@ -404,15 +489,27 @@ describe("templates/practice.js", () => {
         score: document.querySelector("[data-score-pill]").textContent,
         note: document.querySelector("[data-results-note]").value,
         copied: window.__copiedText,
-        status: document.querySelector("[data-copy-status]").textContent
+        status: document.querySelector("[data-copy-status]").textContent,
+        allDisabled: Array.from(document.querySelectorAll(".option-btn")).every((b) => b.disabled),
+        drillWrongBtnClasses: Array.from(document.querySelector('[data-choice="Service"]').classList),
+        drillRightBtnClasses: Array.from(document.querySelector('[data-choice="Pod"]').classList),
+        drillDimmedBtnClasses: Array.from(document.querySelector('[data-choice="Ingress"]').classList),
+        drillFeedback: document.querySelector("[data-drill-item] [data-feedback]").textContent,
+        drillFeedbackClasses: Array.from(document.querySelector("[data-drill-item] [data-feedback]").classList)
       };
     })()`);
 
-    assert.equal(afterReload.score, "Score: 1/2 (2/2 answered)");
+    assert.equal(afterReload.score, "Score: 2/3 (3/3 answered)");
     assert.equal(afterReload.note, "Clarify Pod vs Service");
+    assert.equal(afterReload.allDisabled, true);
+    assert.deepEqual(afterReload.drillWrongBtnClasses, ["option-btn", "is-wrong"]);
+    assert.deepEqual(afterReload.drillRightBtnClasses, ["option-btn", "is-correct"]);
+    assert.deepEqual(afterReload.drillDimmedBtnClasses, ["option-btn", "is-dimmed"]);
+    assert.equal(afterReload.drillFeedback, "Not quite — Pick Pod for container execution.");
+    assert.deepEqual(afterReload.drillFeedbackClasses, ["practice-feedback", "is-visible", "is-bad"]);
     assert.equal(
       afterReload.copied,
-      'Lesson 01 · Test Lesson results: 1/2 correct (2/2 answered).\n' +
+      'Lesson 01 · Test Lesson results: 2/3 correct (3/3 answered).\n' +
         'Missed:\n' +
         '- Drill 1: picked "Service"\n' +
         'Questions / notes: Clarify Pod vs Service'
@@ -432,22 +529,83 @@ describe("templates/practice.js", () => {
       };
     })()`);
 
-    assert.equal(afterReset.score, "Score: 0/2 (0/2 answered)");
+    assert.equal(afterReset.score, "Score: 0/3 (0/3 answered)");
     assert.equal(afterReset.note, "");
     assert.equal(afterReset.anyDisabled, false);
     assert.equal(afterReset.anyFeedbackVisible, false);
     assert.equal(afterReset.status, "Progress reset.");
+
+    await page.reload();
+    assert.equal(
+      await page.eval(`document.querySelector("[data-score-pill]").textContent`),
+      "Score: 0/3 (0/3 answered)"
+    );
   });
 
-  test("degrades gracefully with throwing localStorage and reveals fallback summary stripping option letters when clipboard fails", async () => {
+  test("reports Missed: none. and drill-right feedback when all items are answered correctly", async () => {
+    await page.goto(`${baseUrl}/practice?id=lesson-perfect`);
+
+    const perfect = await page.eval(`(async () => {
+      document.querySelector('[data-choice="Pod"]').click();
+      document.querySelector('[data-q-id="q1"] [data-correct="true"]').click();
+      document.querySelector('[data-q-id="q2"] [data-correct=""]').click();
+      document.querySelector("[data-copy-results]").click();
+      await Promise.resolve();
+      return {
+        drillFeedback: document.querySelector("[data-drill-item] [data-feedback]").textContent,
+        drillFeedbackClasses: Array.from(document.querySelector("[data-drill-item] [data-feedback]").classList),
+        copied: window.__copiedText
+      };
+    })()`);
+
+    assert.deepEqual(page.exceptions, []);
+    assert.equal(perfect.drillFeedback, "Correct — Pods run containers.");
+    assert.deepEqual(perfect.drillFeedbackClasses, ["practice-feedback", "is-visible", "is-good"]);
+    assert.equal(
+      perfect.copied,
+      "Lesson 01 · Test Lesson results: 3/3 correct (3/3 answered).\nMissed: none."
+    );
+  });
+
+  test("handles throwing localStorage, clipboard fallback selection, quiz-wrong feedback, and reset clearing fallback", async () => {
     await page.goto(`${baseUrl}/practice?id=lesson-sandbox&storage=throw&clipboard=reject`);
 
     const state = await page.eval(`(async () => {
       document.querySelector('[data-choice="Pod"]').click();
-      document.querySelector('[data-question] [data-correct="false"]').click();
+      document.querySelectorAll('[data-q-id="q1"] [data-correct="false"]')[0].click();
       document.querySelector("[data-copy-results]").click();
       await Promise.resolve();
       await Promise.resolve();
+      const fallback = document.querySelector("[data-copy-fallback]");
+      return {
+        score: document.querySelector("[data-score-pill]").textContent,
+        q1Feedback: document.querySelector('[data-q-id="q1"] [data-feedback]').textContent,
+        q1FeedbackClasses: Array.from(document.querySelector('[data-q-id="q1"] [data-feedback]').classList),
+        fallbackVisible: fallback.classList.contains("is-visible"),
+        fallbackValue: fallback.value,
+        selectionStart: fallback.selectionStart,
+        selectionEnd: fallback.selectionEnd,
+        status: document.querySelector("[data-copy-status]").textContent
+      };
+    })()`);
+
+    const expectedSummary =
+      'Lesson 01 · Test Lesson results: 1/3 correct (2/3 answered).\n' +
+      'Missed:\n' +
+      '- Q1: picked "Ephemeral pod address"';
+
+    assert.deepEqual(page.exceptions, []);
+    assert.equal(state.score, "Score: 1/3 (2/3 answered)");
+    assert.equal(state.q1Feedback, "Not quite — Pods get ephemeral IPs.");
+    assert.deepEqual(state.q1FeedbackClasses, ["practice-feedback", "is-visible", "is-bad"]);
+    assert.equal(state.fallbackVisible, true);
+    assert.equal(state.fallbackValue, expectedSummary);
+    assert.equal(state.selectionStart, 0);
+    assert.equal(state.selectionEnd, expectedSummary.length);
+    assert.equal(state.status, "Clipboard blocked here — text selected below, press Ctrl/Cmd+C.");
+
+    const afterReset = await page.eval(`(() => {
+      document.querySelector("[data-reset-lesson]").click();
       const fallback = document.querySelector("[data-copy-fallback]");
       return {
         score: document.querySelector("[data-score-pill]").textContent,
@@ -458,14 +616,52 @@ describe("templates/practice.js", () => {
     })()`);
 
     assert.deepEqual(page.exceptions, []);
-    assert.equal(state.score, "Score: 1/2 (2/2 answered)");
+    assert.equal(afterReset.score, "Score: 0/3 (0/3 answered)");
+    assert.equal(afterReset.fallbackVisible, false);
+    assert.equal(afterReset.fallbackValue, "");
+    assert.equal(afterReset.status, "Progress reset.");
+  });
+
+  test("reports copied status when clipboard rejects but execCommand copy succeeds", async () => {
+    await page.goto(`${baseUrl}/practice?id=lesson-execcopy&clipboard=reject&execCopy=true`);
+
+    const state = await page.eval(`(async () => {
+      document.querySelector("[data-copy-results]").click();
+      await Promise.resolve();
+      await Promise.resolve();
+      const fallback = document.querySelector("[data-copy-fallback]");
+      return {
+        fallbackVisible: fallback.classList.contains("is-visible"),
+        fallbackValue: fallback.value,
+        status: document.querySelector("[data-copy-status]").textContent
+      };
+    })()`);
+
+    assert.deepEqual(page.exceptions, []);
     assert.equal(state.fallbackVisible, true);
     assert.equal(
       state.fallbackValue,
-      'Lesson 01 · Test Lesson results: 1/2 correct (2/2 answered).\n' +
-        'Missed:\n' +
-        '- Q1: picked "Ephemeral pod address"'
+      "Lesson 01 · Test Lesson results: 0/3 correct (0/3 answered).\nUnanswered: 3 item(s)."
     );
-    assert.equal(state.status, "Clipboard blocked here — text selected below, press Ctrl/Cmd+C.");
+    assert.equal(state.status, "Copied! Paste into chat to continue.");
+  });
+
+  test("no-ops without [data-lesson-id] and recovers from corrupted or incomplete localStorage payloads", async () => {
+    await page.goto(`${baseUrl}/practice?root=0`);
+    assert.deepEqual(page.exceptions, []);
+    assert.equal(await page.eval(`document.querySelector("[data-score-pill]").textContent`), "");
+
+    for (const rawPayload of ["{not-valid-json", '{"note":"saved note"}']) {
+      await page.goto(`${baseUrl}/blank`);
+      await page.eval(
+        `localStorage.setItem("teach::lesson-corrupt", ${JSON.stringify(rawPayload)})`
+      );
+      await page.goto(`${baseUrl}/practice?id=lesson-corrupt`);
+      assert.deepEqual(page.exceptions, []);
+      assert.equal(
+        await page.eval(`document.querySelector("[data-score-pill]").textContent`),
+        "Score: 0/3 (0/3 answered)"
+      );
+    }
   });
 });

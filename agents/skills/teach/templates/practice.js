@@ -1,7 +1,3 @@
-/* Starter quiz and drill runtime matching check-lesson.py semantic attributes:
- *   Quiz:  [data-quiz] > [data-question] > [data-correct="true"|"false"]
- *   Drill: [data-drill] > [data-drill-item data-answer="..."] > [data-choice="..."]
- */
 (function () {
   function readStore(key) {
     try {

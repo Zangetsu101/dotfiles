@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-"""CLI tests for teach/scripts/check-lesson.py."""
 
 from __future__ import annotations
 
@@ -123,6 +122,8 @@ class DrillIndependenceTests(unittest.TestCase):
         result = run_check(html)
 
         self.assertEqual(result.returncode, 0, msg=result.stderr)
+        self.assertEqual(result.stderr, "")
+        self.assertEqual(result.stdout, "PASS: lesson.html (0 local links, 2 drill items)\n")
 
     def test_allows_binary_shared_choice_drill_with_three_items(self) -> None:
         choices = ["Deployment", "StatefulSet"]
@@ -141,6 +142,8 @@ class DrillIndependenceTests(unittest.TestCase):
         result = run_check(html)
 
         self.assertEqual(result.returncode, 0, msg=result.stderr)
+        self.assertEqual(result.stderr, "")
+        self.assertEqual(result.stdout, "PASS: lesson.html (0 local links, 3 drill items)\n")
 
     def test_allows_per_item_distinct_choice_sets(self) -> None:
         html = (
@@ -158,6 +161,8 @@ class DrillIndependenceTests(unittest.TestCase):
         result = run_check(html)
 
         self.assertEqual(result.returncode, 0, msg=result.stderr)
+        self.assertEqual(result.stderr, "")
+        self.assertEqual(result.stdout, "PASS: lesson.html (0 local links, 3 drill items)\n")
 
     def test_allows_shared_choice_bank_sampled_with_replacement(self) -> None:
         choices = ["Pod", "Service", "Deployment", "Helm Release"]
@@ -177,6 +182,8 @@ class DrillIndependenceTests(unittest.TestCase):
         result = run_check(html)
 
         self.assertEqual(result.returncode, 0, msg=result.stderr)
+        self.assertEqual(result.stderr, "")
+        self.assertEqual(result.stdout, "PASS: lesson.html (0 local links, 4 drill items)\n")
 
     def test_allows_shared_choice_bank_with_extra_distractors(self) -> None:
         choices = ["Pod", "Service", "Deployment", "Helm Release", "ConfigMap"]
@@ -196,6 +203,8 @@ class DrillIndependenceTests(unittest.TestCase):
         result = run_check(html)
 
         self.assertEqual(result.returncode, 0, msg=result.stderr)
+        self.assertEqual(result.stderr, "")
+        self.assertEqual(result.stdout, "PASS: lesson.html (0 local links, 4 drill items)\n")
 
     def test_skips_bijection_check_when_an_item_has_invalid_answer(self) -> None:
         choices = ["Pod", "Service", "Ingress"]
@@ -231,6 +240,7 @@ class DrillIndependenceTests(unittest.TestCase):
         )
 
         self.assertEqual(result.returncode, 0, msg=result.stderr)
+        self.assertEqual(result.stderr, "")
         self.assertEqual(
             result.stdout,
             "PASS: lesson.html (3 local links, 3 drill items, 2 quiz questions, max code line 56/72)\n",
