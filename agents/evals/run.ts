@@ -150,10 +150,16 @@ function reviewerPrompt(skill: string, suite: Suite, testCase: Case, dir: string
 type ClaudeResult = { result?: string; structured_output?: unknown; total_cost_usd?: number; is_error?: boolean }
 
 async function claude(cwd: string, args: string[], timeout: number): Promise<ClaudeResult> {
-  const { stdout } = await execFileAsync(
+  const call = execFileAsync(
     "claude",
     ["-p", "--output-format", "json", "--no-session-persistence", "--settings", '{"disableAllHooks":true}', ...args],
     { cwd, timeout, maxBuffer: MAX_BUFFER },
+  )
+  call.child.stdin?.end()
+  // On a failed call, claude writes the cause to the result in stdout, not to stderr.
+  const stdout = await call.then(
+    (output) => output.stdout,
+    (error: { stdout?: string }) => error.stdout || Promise.reject(error),
   )
   const parsed = JSON.parse(stdout) as ClaudeResult
   if (parsed.is_error) throw new Error(`claude returned an error: ${parsed.result}`)
