@@ -17,7 +17,7 @@ Design boundaries around data dependencies and around what must load, reveal, or
 
 ## Scope changes, errors, and query libraries
 
-- **Keep previous content during a scope change:** A **scope** is the input that selects the data (selected item, date, filter). Pass the scope through `useDeferredValue` or update it in `startTransition`. Compare the current scope with the deferred scope to detect staleness, signal the stale status clearly, disable actions that would act on the old scope, and keep labels and links tied to the displayed data. Keeping previous content after an error is a separate requirement.
+- **Keep previous content during a scope change:** A **scope** is the input that selects the data (selected item, date, filter). Pass the scope through `useDeferredValue` or update it in `startTransition`. Compare the current scope with the deferred scope to detect staleness, signal the stale status clearly, disable actions that would act on the old scope, and keep labels and links that describe the content tied to the displayed data. Keeping previous content after an error is a separate requirement.
 - **Clear error boundaries on scope change:** A tripped error boundary stays on its fallback until it resets or remounts; a prop change leaves it tripped. Choose one method:
   - A React `key` derived from the scope remounts the boundary and its subtree.
   - `resetKeys` from `react-error-boundary` clears the error while keeping healthy children mounted.
