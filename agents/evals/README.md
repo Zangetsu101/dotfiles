@@ -6,7 +6,7 @@ The evals check the reviewers of the `code-review` skill. Each case runs a revie
 node --experimental-strip-types agents/evals/run.ts --models opus,sonnet
 ```
 
-One run has 5 trials of each case on each model. It takes about 5 minutes and costs about $8.20. The other options are in the usage comment at the top of `run.ts`. The run uses the rules in the checkout that holds `run.ts`, so a run from a worktree tests the rules of that worktree.
+One run has 5 trials of each case on each model. It takes about 7 minutes and costs about $10.80. A run with `--concurrency 10` takes about 3 minutes. The other options are in the usage comment at the top of `run.ts`. The run uses the rules in the checkout that holds `run.ts`, so a run from a worktree tests the rules of that worktree.
 
 ## Change a rule
 
