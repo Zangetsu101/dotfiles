@@ -97,7 +97,6 @@ async function prepareRepo(url: string, shas: string[]): Promise<void> {
   for (const sha of shas.filter((_, index) => !present[index])) await git(gitDir, "fetch", "--quiet", "origin", sha)
 }
 
-// Commits the changes of base..head as one commit on the base, without the dropped paths and with the patch.
 async function commitEditedHead(dir: string, suite: Suite, testCase: Case): Promise<void> {
   const dropPaths = testCase.dropPaths ?? []
   await git(dir, "checkout", "--quiet", "--detach", testCase.base)
