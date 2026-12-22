@@ -1,12 +1,10 @@
 ---
 name: writing-for-agents
 source: https://github.com/mattpocock/skills/tree/main/skills/productivity/writing-for-agents
-description: Use before creating, editing, or reviewing a skill, AGENTS.md, CLAUDE.md, tool metadata, a document they point to, or a brief for a subagent or thread.
+description: Use before creating, editing, or reviewing a skill, AGENTS.md, CLAUDE.md, tool metadata, or any document they point to.
 ---
 
 When working on a skill, read [`SKILL-MECHANICS.md`](SKILL-MECHANICS.md) for invocation choice, splitting by invocation, and router skills.
-
-For a brief to a subagent or thread, the child starts cold. State the goal, a checkable completion criterion, and only the facts that the child cannot look up.
 
 ## Context pointers
 
