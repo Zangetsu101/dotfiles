@@ -9,3 +9,4 @@
 - For configurable limits, set explicit values and test below, at, and above each boundary. Use at least two limits to catch ignored configuration. Assert production defaults only when they are explicit product requirements.
 - Isolate each test's state: give every test fresh stores, databases, and reset doubles, and restore changed environment variables to their original value or absence.
 - Cover every bug fix with a new or existing test at a public seam that turns red on the defect.
+- When a change deletes an output, such as a UI element, test the behavior that remains. The deletion needs no test of its own, even when it fixes a bug. An added assertion that the deleted output is absent is a _change detector_: delete it. Keep an absence assertion on an output that the code still produces in another state.
