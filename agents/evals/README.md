@@ -29,6 +29,7 @@ The case is done when it fails on the current rules and its control passes.
 These fields of `suite.json` need more than their names:
 
 - `dropPaths`: paths that the fixture removes from the change. The fixture is then one commit on `base`, so `git log` does not show the removed files. Use it to remove the tests from a real fix.
+- `patch`: a patch file, relative to the directory of the suite, that the fixture applies on top of `head`. The fixture is then one commit on `base`. Use it to restore a mistake that was corrected before the commit.
 - `sources`: the standards that the reviewer gets. `root` is `agents` for a file in this directory, or `caseRepo` for a file in the repository of the case.
 
 ## Read a result

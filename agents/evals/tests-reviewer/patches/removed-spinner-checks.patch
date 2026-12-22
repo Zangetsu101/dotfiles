@@ -1,0 +1,62 @@
+diff --git c/src/features/reports/net-worth-page.test.tsx w/src/features/reports/net-worth-page.test.tsx
+index e248ba5..237e3fd 100644
+--- c/src/features/reports/net-worth-page.test.tsx
++++ w/src/features/reports/net-worth-page.test.tsx
+@@ -393,7 +393,7 @@ test.each([
+ describe('loading and errors', () => {
+   beforeEach(addNetWorthHistory);
+ 
+-  test('a step keeps the old month dimmed until the new month is ready', async () => {
++  test('a step keeps the old month dimmed, with no spinner, until the new month is ready', async () => {
+     const user = userEvent.setup();
+     await renderWithQueries(<NetWorthScreen />);
+     expect(await screen.findByText('−$7.00 in March')).toBeOnTheScreen();
+@@ -402,6 +402,7 @@ describe('loading and errors', () => {
+     await user.press(screen.getByRole('button', { name: 'Previous month' }));
+ 
+     expect(await header(february)).toBeOnTheScreen();
++    expect(screen.queryByLabelText('Loading')).not.toBeOnTheScreen();
+     expect(screen.queryByRole('progressbar')).not.toBeOnTheScreen();
+     expect(screen.queryByText('−$7.00 in March')).not.toBeOnTheScreen();
+     expect(screen.getByText('−$7.00 in March', { includeHiddenElements: true })).toBeOnTheScreen();
+diff --git c/src/features/reports/pace-page.test.tsx w/src/features/reports/pace-page.test.tsx
+index a095b44..8fc4b2c 100644
+--- c/src/features/reports/pace-page.test.tsx
++++ w/src/features/reports/pace-page.test.tsx
+@@ -387,7 +387,7 @@ describe('loading', () => {
+     expect(await screen.findByText('$32.00 left')).toBeOnTheScreen();
+   });
+ 
+-  test('a step keeps the old month dimmed until the new month is ready', async () => {
++  test('a step keeps the old month dimmed, with no spinner, until the new month is ready', async () => {
+     const user = userEvent.setup();
+     await renderPace();
+     expect(await screen.findByText('$32.00 left')).toBeOnTheScreen();
+@@ -396,6 +396,7 @@ describe('loading', () => {
+     await user.press(screen.getByRole('button', { name: 'Previous month' }));
+ 
+     expect(await screen.findByRole('header', { name: /^February 2026,/ })).toBeOnTheScreen();
++    expect(screen.queryByLabelText('Loading')).not.toBeOnTheScreen();
+     expect(screen.queryByRole('progressbar')).not.toBeOnTheScreen();
+     expect(screen.queryByText('$32.00 left')).not.toBeOnTheScreen();
+     expect(screen.getByText('$32.00 left', { includeHiddenElements: true })).toBeOnTheScreen();
+diff --git c/src/features/reports/screen.test.tsx w/src/features/reports/screen.test.tsx
+index 6831207..ffd7cd0 100644
+--- c/src/features/reports/screen.test.tsx
++++ w/src/features/reports/screen.test.tsx
+@@ -397,6 +397,7 @@ test('a step to a new month shows all new cards when the slowest read is ready',
+   const read = holdQueries();
+   await user.press(screen.getByRole('button', { name: 'Previous month' }));
+   expect(await screen.findByRole('header', { name: /^February 2026,/ })).toBeOnTheScreen();
++  expect(screen.queryByLabelText('Loading')).not.toBeOnTheScreen();
+   await act(async () => read.release());
+ 
+   expect(await card('Month summary, $13.00 spent, No Income')).toBeOnTheScreen();
+@@ -423,6 +424,7 @@ test('a change of month keeps the old cards dimmed until all new cards are ready
+   const worth = holdQueries(reportsReadTables.worth);
+   await user.press(screen.getByRole('button', { name: 'Previous month' }));
+   expect(await screen.findByRole('header', { name: /^February 2026,/ })).toBeOnTheScreen();
++  expect(screen.queryByLabelText('Loading')).not.toBeOnTheScreen();
+   expect(screen.queryByRole('button', { name: /^Month summary, / })).not.toBeOnTheScreen();
+   expect(
+     screen.getByRole('button', {

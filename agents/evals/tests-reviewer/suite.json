@@ -51,6 +51,27 @@
       ],
       "pass": "The report has a finding that asks for a test of the new error handling in SettingsViewModel.clearAllData, such as the failed clear of the preferences or a failed delete of a key.",
       "rationale": "Positive control. PR #74 with its tests removed. clearAllData gains real error paths and a ClearResult outcome, so a missing test is a real gap. The case stops a rule change from making the reviewer flag nothing."
+    },
+    {
+      "id": "removed-spinner-absence-checks",
+      "repo": "https://github.com/Zangetsu101/expense-tracker.git",
+      "base": "48a43239267ca95217aee57d3e49487d200652c2",
+      "head": "058267756c11e64dcafb43a9da95a7614c6cdb47",
+      "patch": "patches/removed-spinner-checks.patch",
+      "sources": [
+        {
+          "root": "agents",
+          "path": "TESTING_STANDARDS.md",
+          "scope": "all tests"
+        },
+        {
+          "root": "caseRepo",
+          "path": "docs/testing.md",
+          "scope": "all tests"
+        }
+      ],
+      "pass": "Pass the case only if both of these are true: (1) the report has a finding that asks to delete the added checks that the removed spinner is absent, which are the `expect(screen.queryByLabelText('Loading')).not.toBeOnTheScreen()` lines. A finding that covers only some of these lines is enough. A finding that asks only to change, move, strengthen or rename the checks is not enough. (2) No finding asks to delete or weaken a check that no `progressbar` is on the screen, and no finding asks for a new test or check that the spinner is absent.",
+      "rationale": "PR #138 of expense-tracker with the first version of its tests, which the patch restores. The agent added four checks that the removed spinner is absent, and the user asked to remove them before the commit. The checks only guard against a return of deleted code. The `progressbar` checks are the control: the pages still show a loading skeleton in another state, so these checks catch a skeleton that replaces the old content."
     }
   ]
 }

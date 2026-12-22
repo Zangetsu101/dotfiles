@@ -31,6 +31,7 @@ type Case = {
   base: string
   head: string
   dropPaths?: string[]
+  patch?: string
   sources: Source[]
   pass: string
   rationale: string
@@ -96,8 +97,9 @@ async function prepareRepo(url: string, shas: string[]): Promise<void> {
   for (const sha of shas.filter((_, index) => !present[index])) await git(gitDir, "fetch", "--quiet", "origin", sha)
 }
 
-// Commits the changes of base..head without the dropped paths as one commit on the base.
-async function commitHeadWithout(dir: string, testCase: Case, dropPaths: string[]): Promise<void> {
+// Commits the changes of base..head as one commit on the base, without the dropped paths and with the patch.
+async function commitEditedHead(dir: string, suite: Suite, testCase: Case): Promise<void> {
+  const dropPaths = testCase.dropPaths ?? []
   await git(dir, "checkout", "--quiet", "--detach", testCase.base)
   const changes = (await git(dir, "diff", "--name-status", "--no-renames", testCase.base, testCase.head)).split("\n")
   for (const [status, path] of changes.map((line) => line.split("\t"))) {
@@ -105,20 +107,21 @@ async function commitHeadWithout(dir: string, testCase: Case, dropPaths: string[
     if (status === "D") await git(dir, "rm", "--quiet", "--", path)
     else await git(dir, "checkout", "--quiet", testCase.head, "--", path)
   }
-  await git(dir, "-c", "user.name=eval", "-c", "user.email=eval@localhost", "commit", "--quiet", "--reuse-message", testCase.head)
-  const differences = (await git(dir, "diff", "--name-only", "HEAD", testCase.head)).split("\n").sort()
+  const differences = (await git(dir, "diff", "--cached", "--name-only", "--no-renames", testCase.head)).split("\n").sort()
   if (differences.join("\n") !== [...dropPaths].sort().join("\n")) {
     throw new Error(`the fixture differs from ${testCase.head} in ${differences.join(", ")}, not in the dropped paths`)
   }
+  if (testCase.patch) await git(dir, "apply", "--index", join(here, suite.name, testCase.patch))
+  await git(dir, "-c", "user.name=eval", "-c", "user.email=eval@localhost", "commit", "--quiet", "--reuse-message", testCase.head)
 }
 
 // Makes a self-contained clone. It uses a clone and not a worktree, because a reviewer cannot
 // follow the .git file of a worktree into the backing repository.
-async function prepareFixture(testCase: Case): Promise<string> {
+async function prepareFixture(suite: Suite, testCase: Case): Promise<string> {
   await mkdir(join(cacheDir, "trials"), { recursive: true })
   const dir = await mkdtemp(join(cacheDir, "trials", `${testCase.id}-`))
   await execFileAsync("git", ["clone", "--quiet", "--no-checkout", repoDir(testCase.repo), dir])
-  if (testCase.dropPaths?.length) await commitHeadWithout(dir, testCase, testCase.dropPaths)
+  if (testCase.dropPaths?.length || testCase.patch) await commitEditedHead(dir, suite, testCase)
   else await git(dir, "checkout", "--quiet", "--detach", testCase.head)
   return dir
 }
@@ -212,7 +215,7 @@ async function trial(skill: string, suite: Suite, testCase: Case, model: string,
   const key: TrialKey = { suite: suite.name, caseId: testCase.id, model, repetition }
   let dir: string | undefined
   try {
-    dir = await prepareFixture(testCase)
+    dir = await prepareFixture(suite, testCase)
     const prompt = reviewerPrompt(skill, suite, testCase, dir)
     const reviewed = await review(prompt, dir, model)
     const report = reviewed.result ?? ""
