@@ -35,5 +35,6 @@ When the shape of that interface is itself in question (how deep the module is, 
 ## Rules of the loop
 
 - **Red before green.** Write the failing test first, then only enough code to pass it. Don't anticipate future tests or add speculative features.
+- **One owner per behavior.** The owner is the test that turns red when the behavior breaks. Search for it before you write a test, and extend it when it exists. When a second caller reaches the same code, test only what that caller adds.
 - **One slice at a time.** One seam, one test, one minimal implementation per cycle.
 - **Refactoring is not part of the loop.** It belongs to the review stage (see the `code-review` skill), not the red → green implementation cycle.
