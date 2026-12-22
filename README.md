@@ -91,13 +91,7 @@ worktrees get the overlay too. Its header explains the details; tests are in
 `t3code/thread-lifecycle/` holds the scripts that settle T3 Code threads after a
 merge, release their devices, and link local files into new worktrees. T3 Code
 settings, systemd user units and the Git hooks of projects call them through
-`~/.t3/tools/thread-lifecycle`. They need Node 24.2 or later. No hook or CI runs
-their tests, so run these commands after a change:
-
-```sh
-node --test ~/.dotfiles/t3code/thread-lifecycle/*.test.ts
-~/.dotfiles/t3code/thread-lifecycle/home-when-idle.test.sh
-```
+`~/.t3/tools/thread-lifecycle`. They need Node 24.2 or later.
 
 The pre-commit hook runs Pi tests, type checking, and dependency validation when
 `pi/agent/` has staged changes. Stage or stash all changes in that directory first;
