@@ -30,7 +30,17 @@ This step is done when the full test suite passes.
 
 Use /deslop to clean the diff, and rerun the affected checks after its edits. Collect the after evidence. Commit the cleaned work to the current branch.
 
-## 5. Review
+## 5. Mutate
+
+Do this step when the committed work changes production logic. Dispatch a fresh subagent that did not write the code, and leave the checkout as it is until the subagent reports. Use this prompt:
+
+> You are the mutation tester. Carry out this work directly. Read `<absolute path of MUTATION.md in this skill's directory>` and follow it. Scope: the commits `<commit before your work>..HEAD` in `<checkout>`. Testing guide: `<path or "none found">`.
+
+For each survivor in its report, extend the owner test with the case, and check that the test is red with the mutant and green without it. Leave a survivor without a test only when its wrong result is too minor to justify one, and record the reason. Rerun the affected checks and commit the tests.
+
+This step is done when each survivor is killed or has a recorded reason, and `git status` is clean.
+
+## 6. Review
 
 Review the committed work in rounds. Each axis of /code-review runs its own rounds, and every axis starts open. Every round uses the same fixed point, which is the commit before your work. In each round:
 
@@ -45,9 +55,10 @@ Stop when all axes are closed.
 
 This step is done when each finding from every round is fixed or is recorded for the report with a one-line reason for the skip.
 
-## 6. Report
+## 7. Report
 
 In your final reply, give:
 
 - the before and after evidence;
+- each survivor without a test, with its reason;
 - each skipped finding with its reason, and the objection for each contested skip.
