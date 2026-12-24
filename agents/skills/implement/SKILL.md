@@ -32,11 +32,7 @@ Use /deslop to clean the diff, and rerun the affected checks after its edits. Co
 
 ## 5. Mutate
 
-Do this step when the committed work changes production logic. Dispatch a fresh subagent, and leave the checkout as it is until the subagent reports. Use this prompt:
-
-> You are the mutation tester. Carry out this work directly. Read `<absolute path of MUTATION.md in this skill's directory>`, and follow its rules and "Find gaps". Scope: the commits `<commit before your work>..HEAD` in `<checkout>`.
-
-If the dispatch fails, or the tester stops before it completes "Find gaps", restore the checkout, fix the cause, and dispatch once more. If that also fails, record the block for the report and continue with step 6.
+Do this step when the committed work changes production logic. Use /mutation-test on the commits `<commit before your work>..HEAD`. If it reports a block, record the block for the report and continue with step 6.
 
 Add a test case for each survivor. Extend the test that the report names, or add one at the named seam. Check that the case is red with the mutant and green without it. Leave out a case only when its wrong result is too minor to justify a test, and record the reason. Rerun the affected checks and commit the tests.
 
@@ -47,7 +43,7 @@ This step is done when each survivor has a test or a recorded reason and the def
 Review the committed work in rounds. Each axis of /code-review runs its own rounds, and every axis starts open. Every round uses the same fixed point, which is the commit before your work. In each round:
 
 1. Use /code-review on the committed work, and name the open axes. Pass the spec source (a spec, tickets, or the user's request) and the part of it that this work implements. From round 2, pass each finding that you skipped on an open axis as a skipped finding, with its axis and reason. Pass the findings that wait for the user as settled findings.
-2. For each finding that deletes a test or an assertion as redundant, follow "Prove a deletion" in [MUTATION.md](MUTATION.md). When the finding contests an earlier skip, choose mutants that answer its objection.
+2. For each finding that deletes a test or an assertion as redundant, use /mutation-test to prove the deletion. When the finding contests an earlier skip, choose mutants that answer its objection.
 3. Fix every other finding, and treat each judgement call as a finding to fix. Skip a finding only when its fix is large, speculative, in conflict with the spec, or an unproven deletion. The reason for an unproven deletion is its surviving mutant.
 4. Treat a contested skip as a finding to fix. If you still skip it, record the objection for the report. The finding then waits for the user.
 5. Rerun the affected checks and commit the fixes.
