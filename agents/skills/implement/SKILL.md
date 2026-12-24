@@ -34,20 +34,22 @@ Use /deslop to clean the diff, and rerun the affected checks after its edits. Co
 
 Do this step when the committed work changes production logic. Dispatch a fresh subagent that did not write the code, and leave the checkout as it is until the subagent reports. Use this prompt:
 
-> You are the mutation tester. Carry out this work directly. Read `<absolute path of MUTATION.md in this skill's directory>` and follow it. Scope: the commits `<commit before your work>..HEAD` in `<checkout>`.
+> You are the mutation tester. Carry out this work directly. Read `<absolute path of MUTATION.md in this skill's directory>`, and follow its rules and "Find gaps". Scope: the commits `<commit before your work>..HEAD` in `<checkout>`.
 
-For each survivor in its report, extend the owner test with the case, and check that the test is red with the mutant and green without it. Leave a survivor without a test only when its wrong result is too minor to justify one, and record the reason. Rerun the affected checks and commit the tests.
+If the report does not give a result for each mutant, restore the checkout, fix the cause, and dispatch once more. If that also fails, record the block for the report and continue with step 6.
 
-This step is done when each survivor is killed or has a recorded reason, and `git status` is clean.
+Add a test case for each survivor and each deferred behavior in the report. Extend the test that the report names, or add one at the named seam. Check that the case is red with a mutant of that behavior and green without it. Leave out a case only when its wrong result is too minor to justify a test, and record the reason. Rerun the affected checks and commit the tests.
+
+This step is done when each survivor and each deferred behavior has a test or a recorded reason, or when the block is recorded. No mutant is left in the code.
 
 ## 6. Review
 
 Review the committed work in rounds. Each axis of /code-review runs its own rounds, and every axis starts open. Every round uses the same fixed point, which is the commit before your work. In each round:
 
 1. Use /code-review on the committed work, and name the open axes. Pass the spec source (a spec, tickets, or the user's request) and the part of it that this work implements. From round 2, pass each finding that you skipped on an open axis as a skipped finding, with its axis and reason. Pass the findings that wait for the user as settled findings.
-2. Prove each finding that deletes a test or an assertion as redundant. Before the deletion, _mutate_ the production code: for each behavior that would lose its assertion, make one realistic mutant that the test _kills_. The deletion is proven when other tests kill every mutant. A mutant _survives_ when the rest of the full suite passes. Revert each mutant.
-3. Fix every finding, and treat each judgement call as a finding to fix. Skip a finding only when its fix is large, speculative, in conflict with the spec, or an unproven deletion. The reason for an unproven deletion is its surviving mutant.
-4. Treat a contested skip as a finding to fix, and prove a contested deletion again. If you still skip it, record the objection for the report. The finding then waits for the user.
+2. For each finding that deletes a test or an assertion as redundant, follow "Prove a deletion" in [MUTATION.md](MUTATION.md). When the finding contests an earlier skip, choose mutants that answer its objection.
+3. Fix every other finding, and treat each judgement call as a finding to fix. Skip a finding only when its fix is large, speculative, in conflict with the spec, or an unproven deletion. The reason for an unproven deletion is its surviving mutant.
+4. Treat a contested skip as a finding to fix. If you still skip it, record the objection for the report. The finding then waits for the user.
 5. Rerun the affected checks and commit the fixes.
 6. Close each axis that gave no finding to fix in this round, and each axis that completed its third round.
 
@@ -60,5 +62,5 @@ This step is done when each finding from every round is fixed or is recorded for
 In your final reply, give:
 
 - the before and after evidence;
-- each survivor without a test, with its reason;
+- each survivor or deferred behavior without a test, with its reason, or the block that stopped step 5;
 - each skipped finding with its reason, and the objection for each contested skip.
