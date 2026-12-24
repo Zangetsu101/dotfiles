@@ -42,7 +42,7 @@ Give one table row for each mutant: its file and line, the change, and the test 
 
 - the diff;
 - the input, the correct result, and the wrong result;
-- the test to extend, or the seam for a new test, and the case to add.
+- the test to extend, or the existing seam for a new test, and the case to add.
 
 List the deferred behaviors last. Leave the tests as they are: the agent that dispatched you writes them.
 
@@ -50,6 +50,6 @@ List the deferred behaviors last. Leave the tests as they are: the agent that di
 
 Finish one deletion before you start the next, so that each proof counts only the tests that stay.
 
-1. For each behavior that would lose its assertion, make one mutant that the assertion kills. When no realistic and observable mutant exists, the deletion is proven.
-2. Delete the test or the assertion. Run the other tests with each mutant, one at a time, and revert it. Before you call a mutant a survivor, run the full suite.
+1. For each behavior that would lose its assertion, make one mutant that the assertion kills. A behavior with no realistic and observable mutant needs no proof.
+2. Delete the test or the assertion. Run the other tests with each mutant, one at a time, and revert it.
 3. Keep the deletion when every mutant is killed. Otherwise, restore the test or the assertion: the deletion is _unproven_.

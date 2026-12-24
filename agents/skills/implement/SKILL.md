@@ -32,15 +32,15 @@ Use /deslop to clean the diff, and rerun the affected checks after its edits. Co
 
 ## 5. Mutate
 
-Do this step when the committed work changes production logic. Dispatch a fresh subagent that did not write the code, and leave the checkout as it is until the subagent reports. Use this prompt:
+Do this step when the committed work changes production logic. Dispatch a fresh subagent, and leave the checkout as it is until the subagent reports. Use this prompt:
 
 > You are the mutation tester. Carry out this work directly. Read `<absolute path of MUTATION.md in this skill's directory>`, and follow its rules and "Find gaps". Scope: the commits `<commit before your work>..HEAD` in `<checkout>`.
 
-If the report does not give a result for each mutant, restore the checkout, fix the cause, and dispatch once more. If that also fails, record the block for the report and continue with step 6.
+If the dispatch fails, or the tester stops before it completes "Find gaps", restore the checkout, fix the cause, and dispatch once more. If that also fails, record the block for the report and continue with step 6.
 
-Add a test case for each survivor and each deferred behavior in the report. Extend the test that the report names, or add one at the named seam. Check that the case is red with a mutant of that behavior and green without it. Leave out a case only when its wrong result is too minor to justify a test, and record the reason. Rerun the affected checks and commit the tests.
+Add a test case for each survivor. Extend the test that the report names, or add one at the named seam. Check that the case is red with the mutant and green without it. Leave out a case only when its wrong result is too minor to justify a test, and record the reason. Rerun the affected checks and commit the tests.
 
-This step is done when each survivor and each deferred behavior has a test or a recorded reason, or when the block is recorded. No mutant is left in the code.
+This step is done when each survivor has a test or a recorded reason and the deferred behaviors are recorded, or when the block is recorded. No mutant is left in the code.
 
 ## 6. Review
 
@@ -62,5 +62,6 @@ This step is done when each finding from every round is fixed or is recorded for
 In your final reply, give:
 
 - the before and after evidence;
-- each survivor or deferred behavior without a test, with its reason, or the block that stopped step 5;
+- each survivor without a test, with its reason;
+- the deferred behaviors, or the block that stopped step 5;
 - each skipped finding with its reason, and the objection for each contested skip.
