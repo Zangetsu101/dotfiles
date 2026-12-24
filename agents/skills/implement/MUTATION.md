@@ -4,7 +4,7 @@ Find behavior that the production code can lose while every test stays _green_. 
 
 ## 1. Prepare
 
-Read the production code in scope, the tests that reach it, and the testing guide of the repository. Check that `git status` is clean and that the related tests pass. If either check fails, stop and report it.
+Read the production code in scope and the tests that reach it. Read the testing rules of the repository, such as a testing section in `AGENTS.md` or a guide that it names, to learn how to run the suites and which test owns a behavior. Check that `git status` is clean and that the related tests pass. If either check fails, stop and report it.
 
 ## 2. Choose the mutants
 

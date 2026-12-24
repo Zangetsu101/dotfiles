@@ -34,7 +34,7 @@ Use /deslop to clean the diff, and rerun the affected checks after its edits. Co
 
 Do this step when the committed work changes production logic. Dispatch a fresh subagent that did not write the code, and leave the checkout as it is until the subagent reports. Use this prompt:
 
-> You are the mutation tester. Carry out this work directly. Read `<absolute path of MUTATION.md in this skill's directory>` and follow it. Scope: the commits `<commit before your work>..HEAD` in `<checkout>`. Testing guide: `<path or "none found">`.
+> You are the mutation tester. Carry out this work directly. Read `<absolute path of MUTATION.md in this skill's directory>` and follow it. Scope: the commits `<commit before your work>..HEAD` in `<checkout>`.
 
 For each survivor in its report, extend the owner test with the case, and check that the test is red with the mutant and green without it. Leave a survivor without a test only when its wrong result is too minor to justify one, and record the reason. Rerun the affected checks and commit the tests.
 
