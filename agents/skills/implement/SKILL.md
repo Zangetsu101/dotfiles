@@ -30,23 +30,34 @@ This step is done when the full test suite passes.
 
 Use /deslop to clean the diff, and rerun the affected checks after its edits. Collect the after evidence. Commit the cleaned work to the current branch.
 
-## 5. Review
+## 5. Mutate
+
+Do this step when the committed work changes production logic. Use /mutation-test on the commits `<commit before your work>..HEAD`. If it reports a block, record the block for the report and continue with step 6.
+
+Add a test case for each survivor. Extend the test that the report names, or add one at the named seam. Check that the case is red with the mutant and green without it. Leave out a case only when its wrong result is too minor to justify a test, and record the reason. Rerun the affected checks and commit the tests.
+
+This step is done when each survivor has a test or a recorded reason and the deferred behaviors are recorded, or when the block is recorded. No mutant is left in the code.
+
+## 6. Review
 
 Review the committed work in rounds. Each axis of /code-review runs its own rounds, and every axis starts open. Every round uses the same fixed point, which is the commit before your work. In each round:
 
 1. Use /code-review on the committed work, and name the open axes. Pass the spec source (a spec, tickets, or the user's request) and the part of it that this work implements. From round 2, pass each finding that you skipped on an open axis as a skipped finding, with its axis and reason. Pass the findings that wait for the user as settled findings.
-2. Fix every finding, and treat each judgement call as a finding to fix. Skip a finding only when its fix is large, speculative, or in conflict with the spec.
-3. Treat a contested skip as a finding to fix. If you still skip it, record the objection for the report. The finding then waits for the user.
-4. Rerun the affected checks and commit the fixes.
-5. Close each axis that gave no finding to fix in this round, and each axis that completed its third round.
+2. For each finding that deletes a test or an assertion as redundant, use /mutation-test to prove the deletion. When the finding contests an earlier skip, choose mutants that answer its objection.
+3. Fix every other finding, and treat each judgement call as a finding to fix. Skip a finding only when its fix is large, speculative, in conflict with the spec, or an unproven deletion. The reason for an unproven deletion is its surviving mutant.
+4. Treat a contested skip as a finding to fix. If you still skip it, record the objection for the report. The finding then waits for the user.
+5. Rerun the affected checks and commit the fixes.
+6. Close each axis that gave no finding to fix in this round, and each axis that completed its third round.
 
 Stop when all axes are closed.
 
 This step is done when each finding from every round is fixed or is recorded for the report with a one-line reason for the skip.
 
-## 6. Report
+## 7. Report
 
 In your final reply, give:
 
 - the before and after evidence;
+- each survivor without a test, with its reason;
+- the deferred behaviors, or the block that stopped step 5;
 - each skipped finding with its reason, and the objection for each contested skip.

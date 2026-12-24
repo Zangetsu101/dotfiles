@@ -1,0 +1,22 @@
+diff --git a/docs/testing.md b/docs/testing.md
+index e03484d..97d0b6f 100644
+--- a/docs/testing.md
++++ b/docs/testing.md
+@@ -12,6 +12,17 @@ Run a focused UI suite with `pnpm test:ui --runTestsByPath <path>`, or a Node
+ suite with `node --test <path>`. Run `pnpm typecheck` separately, because Jest
+ and Node do not check types. Run `pnpm check` before finishing.
+ 
++## Owner tests
++
++Extend the owner test of a behavior:
++
++- Node tests own the rules for calculation, format and queries, because the Node suite
++  runs in seconds. A screen test checks one case, to show that the screen uses the rule.
++- The Pace [`pace-page.test.tsx`](../src/features/reports/pace-page.test.tsx) owns the
++  behavior of `PeriodPage`, such as the stepper, the link parameters and Retry. The tests
++  of the other pages that use `PeriodPage` check only what each page adds, such as its
++  content, its use of the selected Currency, and the place of its refresh alert.
++
+ ## Behavior and isolation
+ 
+ Render real React Native controls, list rows, and application children. Assert

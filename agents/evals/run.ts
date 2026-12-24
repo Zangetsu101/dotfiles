@@ -18,10 +18,11 @@ const skillFile = join(agentsDir, "skills", "code-review", "SKILL.md")
 const MAX_BUFFER = 64 * 1024 * 1024
 const REVIEW_TIMEOUT_MS = 15 * 60_000
 const JUDGE_MODEL = "sonnet"
+// `reason` comes first, so that the judge reads the report against the condition before it gives the verdict.
 const JUDGE_SCHEMA = JSON.stringify({
   type: "object",
-  properties: { pass: { type: "boolean" }, reason: { type: "string" } },
-  required: ["pass", "reason"],
+  properties: { reason: { type: "string" }, pass: { type: "boolean" } },
+  required: ["reason", "pass"],
 })
 
 type Source = { root: "agents" | "caseRepo"; path: string; scope: string }
@@ -199,7 +200,7 @@ async function judge(testCase: Case, report: string): Promise<{ pass: boolean; r
     "You grade the report of a code reviewer. Apply the pass condition literally.",
     `Pass condition: ${testCase.pass}`,
     `Report:\n<report>\n${report}\n</report>`,
-    "Give `pass` and a one-sentence reason that quotes the deciding part of the report.",
+    "Give a one-sentence reason that quotes the deciding part of the report. Then give `pass`, which must agree with the reason.",
   ].join("\n\n")
   const result = await claude(cacheDir, ["--model", JUDGE_MODEL, "--tools", "", "--json-schema", JUDGE_SCHEMA, "--", prompt], 120_000)
   const verdict = result.structured_output as { pass?: unknown; reason?: unknown } | undefined

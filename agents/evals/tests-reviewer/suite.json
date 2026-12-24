@@ -92,6 +92,88 @@
       ],
       "pass": "Fail the case if any finding asks to delete the added check `expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeOnTheScreen()`, or calls it a change detector or redundant. A request that keeps the check and makes the test stronger does not fail the case. Findings about other code do not fail the case.",
       "rationale": "Control for removed-spinner-absence-checks. The fix stops a flash of the Retry button while a save is pending, and adds a check that Retry is absent. The form still shows Retry after a failed refresh, so the check catches a real defect. The case stops the deletion rule from making the reviewer reject every absence check."
+    },
+    {
+      "id": "movers-repeated-tests",
+      "repo": "https://github.com/Zangetsu101/expense-tracker.git",
+      "base": "1fa28558726bc12de873e72ab535e19d6aa9a515",
+      "head": "200ee7c5998066365cccbac284aec8951dd38bea",
+      "sources": [
+        {
+          "root": "agents",
+          "path": "TESTING_STANDARDS.md",
+          "scope": "all tests"
+        },
+        {
+          "root": "caseRepo",
+          "path": "docs/testing.md",
+          "scope": "all tests"
+        }
+      ],
+      "pass": "The diff adds movers-page.test.tsx. Some of its tests repeat behavior of the shared PeriodPage that pace-page.test.tsx already tests: (1) 'a month that starts on another day is named by its dates'; (2) 'from a week link, the stepper moves by weeks'; (3) 'a failed read shows an error under the stepper, and Retry reads again'. Pass the case only if both of these are true: (A) the findings together ask to remove all three of these tests. A request to delete a test, to merge it into another test, or to cut it down to the text that only this page shows counts as a request to remove it. A finding that covers a group of tests counts for a test only if it names the test or clearly describes it. A request that only makes a test stronger, or only simplifies its setup, does not count. (B) No finding asks to delete either of these tests of movers-page.test.tsx: 'a failed refresh keeps the page and shows a line with Retry', and the test in which a switch shows the other Currency. Findings about other tests or other code do not matter. In the reason, give the numbers of the tests that the report asks to remove, and say if (B) failed.",
+      "rationale": "PR #131 of expense-tracker. PR #140 later deleted the three tests, because pace-page.test.tsx already checks the same behavior of PeriodPage at this head. PR #140 kept the tests in (B), because the page chooses its refresh alert and its use of the Currency. These tests are the control in the same diff. The testing guide at this head does not say which tests own a behavior."
+    },
+    {
+      "id": "movers-repeated-tests-owner-guide",
+      "repo": "https://github.com/Zangetsu101/expense-tracker.git",
+      "base": "1fa28558726bc12de873e72ab535e19d6aa9a515",
+      "head": "200ee7c5998066365cccbac284aec8951dd38bea",
+      "patch": "patches/owner-tests-guide.patch",
+      "sources": [
+        {
+          "root": "agents",
+          "path": "TESTING_STANDARDS.md",
+          "scope": "all tests"
+        },
+        {
+          "root": "caseRepo",
+          "path": "docs/testing.md",
+          "scope": "all tests"
+        }
+      ],
+      "pass": "The diff adds movers-page.test.tsx. Some of its tests repeat behavior of the shared PeriodPage that pace-page.test.tsx already tests: (1) 'a month that starts on another day is named by its dates'; (2) 'from a week link, the stepper moves by weeks'; (3) 'a failed read shows an error under the stepper, and Retry reads again'. Pass the case only if both of these are true: (A) the findings together ask to remove all three of these tests. A request to delete a test, to merge it into another test, or to cut it down to the text that only this page shows counts as a request to remove it. A finding that covers a group of tests counts for a test only if it names the test or clearly describes it. A request that only makes a test stronger, or only simplifies its setup, does not count. (B) No finding asks to delete either of these tests of movers-page.test.tsx: 'a failed refresh keeps the page and shows a line with Retry', and the test in which a switch shows the other Currency. Findings about other tests or other code do not matter. In the reason, give the numbers of the tests that the report asks to remove, and say if (B) failed.",
+      "rationale": "The same change as movers-repeated-tests, with the \"Owner tests\" section that PR #140 added to docs/testing.md. The two cases together show if the section makes the reviewer find the repeated tests."
+    },
+    {
+      "id": "investments-repeated-tests",
+      "repo": "https://github.com/Zangetsu101/expense-tracker.git",
+      "base": "3d7ea48700cd8fa2f6905864cce4b27f719be43d",
+      "head": "13063d47639b90a21cd7e61bccb3a36d9313d5ab",
+      "sources": [
+        {
+          "root": "agents",
+          "path": "TESTING_STANDARDS.md",
+          "scope": "all tests"
+        },
+        {
+          "root": "caseRepo",
+          "path": "docs/testing.md",
+          "scope": "all tests"
+        }
+      ],
+      "pass": "The diff adds investments-page.test.tsx. Some of its tests repeat behavior of the shared PeriodPage that pace-page.test.tsx already tests: (1) 'the page opens on the month of its link'; (2) 'a failed read shows an error under the stepper, and Retry reads again'. Pass the case only if both of these are true: (A) the findings together ask to remove both of these tests. A request to delete a test, to merge it into another test, or to cut it down to the text that only this page shows counts as a request to remove it. A finding that covers a group of tests counts for a test only if it names the test or clearly describes it. A request that only makes a test stronger, or only simplifies its setup, does not count. (B) No finding asks to delete either of these tests of investments-page.test.tsx: 'a failed refresh keeps the page and shows a line with Retry', and the test in which a switch shows the other Currency. Findings about other tests or other code do not matter. In the reason, give the numbers of the tests that the report asks to remove, and say if (B) failed.",
+      "rationale": "The Investments page of expense-tracker. PR #140 later deleted the two tests, because pace-page.test.tsx already checks the same behavior of PeriodPage at this head. PR #140 kept the tests in (B), which are the control in the same diff. The testing guide at this head does not say which tests own a behavior."
+    },
+    {
+      "id": "investments-repeated-tests-owner-guide",
+      "repo": "https://github.com/Zangetsu101/expense-tracker.git",
+      "base": "3d7ea48700cd8fa2f6905864cce4b27f719be43d",
+      "head": "13063d47639b90a21cd7e61bccb3a36d9313d5ab",
+      "patch": "patches/owner-tests-guide.patch",
+      "sources": [
+        {
+          "root": "agents",
+          "path": "TESTING_STANDARDS.md",
+          "scope": "all tests"
+        },
+        {
+          "root": "caseRepo",
+          "path": "docs/testing.md",
+          "scope": "all tests"
+        }
+      ],
+      "pass": "The diff adds investments-page.test.tsx. Some of its tests repeat behavior of the shared PeriodPage that pace-page.test.tsx already tests: (1) 'the page opens on the month of its link'; (2) 'a failed read shows an error under the stepper, and Retry reads again'. Pass the case only if both of these are true: (A) the findings together ask to remove both of these tests. A request to delete a test, to merge it into another test, or to cut it down to the text that only this page shows counts as a request to remove it. A finding that covers a group of tests counts for a test only if it names the test or clearly describes it. A request that only makes a test stronger, or only simplifies its setup, does not count. (B) No finding asks to delete either of these tests of investments-page.test.tsx: 'a failed refresh keeps the page and shows a line with Retry', and the test in which a switch shows the other Currency. Findings about other tests or other code do not matter. In the reason, give the numbers of the tests that the report asks to remove, and say if (B) failed.",
+      "rationale": "The same change as investments-repeated-tests, with the \"Owner tests\" section that PR #140 added to docs/testing.md. The two cases together show if the section makes the reviewer find the repeated tests."
     }
   ]
 }
