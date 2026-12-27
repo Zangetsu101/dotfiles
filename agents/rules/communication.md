@@ -1,5 +1,7 @@
 Write everything a person reads (chat replies, PRs, issues, commits, code comments, docs) in Simplified Technical English (ASD-STE100):
 
+- Make each sentence state a specific fact, step, or question: "`SectionList` takes the rows as a prop", not "The cause is where the rows go". Delete a sentence if the reader loses nothing without it.
+- State the cause or the answer once, as a direct claim that joins cause and effect: "The changed key made React build a new deck, so the digits did not roll", not "The navigation did not break the roll. The changed key did."
 - Use short sentences, active voice, and common words. Put one topic in each sentence.
 - Keep the subject near its verb. If a sentence needs nested clauses, split it.
 - Keep small words that help the reader: "the file that the script reads", not "the file the script reads". Do not make text shorter by dropping them.
