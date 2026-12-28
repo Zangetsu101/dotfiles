@@ -44,6 +44,9 @@ fi
 command -v kubectl >/dev/null && source <(kubectl completion bash)
 command -v starship >/dev/null && eval "$(starship init bash)"
 
+# bash-completion loads files by command name, so it never loads this one.
+[ -f /usr/share/bash-completion/completions/pass-otp ] && source /usr/share/bash-completion/completions/pass-otp
+
 pass() {
     if [[ ${1-} == generate && ${2-} == -p ]]; then
         shift 2
