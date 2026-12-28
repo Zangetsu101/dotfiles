@@ -50,6 +50,19 @@ The Bash configuration detects these tools and only initializes those that are i
 - [kubectl](https://kubernetes.io/docs/tasks/tools/)
 - [Android SDK](https://developer.android.com/tools)
 - [Maestro](https://maestro.mobile.dev/)
+- [pass-otp](https://github.com/tadfisher/pass-otp), for the completion of `pass otp`
+
+### One-time passwords
+
+[pass-otp](https://github.com/tadfisher/pass-otp) adds one-time passwords (OTP) to
+[pass](https://www.passwordstore.org/). On Ubuntu, install it with:
+
+```sh
+sudo apt install pass pass-otp oathtool zbar-tools
+```
+
+`oathtool` generates the codes. `zbar-tools` is optional and reads QR codes from
+image files.
 
 ## Setup
 
