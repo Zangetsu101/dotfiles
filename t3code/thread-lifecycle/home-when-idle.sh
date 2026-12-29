@@ -76,10 +76,5 @@ if [[ -n $app ]]; then
   # If the age is unknown, continue and press Home.
   if [[ -n $age_ms ]] && (( age_ms < idle_ms )); then exit 0; fi
 fi
-idle="$serial: idle $(( ago / 60000 )) min with ${app:-an app} in front"
-if "$(dirname "$0")/home-and-sleep.sh" "$serial"; then
-  echo "$idle: pressed Home, turned off stay-awake and turned the screen off."
-else
-  echo "$idle: adb failed (device not connected?)."
-  exit 1
-fi
+"$(dirname "$0")/home-and-sleep.sh" "$serial" \
+  "$serial: idle $(( ago / 60000 )) min with ${app:-an app} in front"

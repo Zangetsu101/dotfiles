@@ -34,10 +34,6 @@ while true; do
     held=true
   elif [[ $held == true ]]; then
     held=false
-    if "$(dirname "$0")/home-and-sleep.sh" "$serial"; then
-      echo "Released $serial: pressed Home, turned off stay-awake and turned the screen off."
-    else
-      echo "Released $serial: adb failed (device not connected?)."
-    fi
+    "$(dirname "$0")/home-and-sleep.sh" "$serial" "Released $serial"
   fi
 done < <(inotifywait -mrq -e create,close_write,delete,moved_from,moved_to "$targets")
