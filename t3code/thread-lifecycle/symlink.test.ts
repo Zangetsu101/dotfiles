@@ -25,9 +25,3 @@ test('the settle hook runs through a symlink', () => {
   assert.match(stderr, /Run as a T3 settlement hook/);
   assert.equal(status, 1);
 });
-
-test('the merge hook runs through a symlink', () => {
-  const { status, stderr } = runThroughSymlink('settle-merged-threads.mjs');
-  assert.match(stderr, /Thread settlement failed/);
-  assert.equal(status, 1);
-});

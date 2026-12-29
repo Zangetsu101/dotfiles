@@ -101,10 +101,10 @@ links `overlay/` into every worktree and installs a `post-checkout` hook, so new
 worktrees get the overlay too. Its header explains the details; tests are in
 `opencrvs-core/test/`.
 
-`t3code/thread-lifecycle/` holds the scripts that settle T3 Code threads after a
-merge, release their devices, and link local files into new worktrees. T3 Code
-settings, systemd user units and the Git hooks of projects call them through
-`~/.t3/tools/thread-lifecycle`. They need Node 24.2 or later.
+`t3code/thread-lifecycle/` holds the scripts that release the devices of T3 Code
+threads and link local files into new worktrees. T3 Code settings and systemd
+user units call them through `~/.t3/tools/thread-lifecycle`. They need Node 24.2
+or later.
 
 The pre-commit hook runs Pi tests, type checking, and dependency validation when
 `pi/agent/` has staged changes. Stage or stash all changes in that directory first;

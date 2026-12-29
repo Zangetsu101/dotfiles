@@ -61,25 +61,7 @@ async function callRpc(url, tag, payload, Socket, options = {}) {
         return;
       }
       if (message.requestId !== '1' || finished) return;
-      if (message._tag === 'Chunk' && options.onValue) {
-        socket.send(JSON.stringify({ _tag: 'Ack', requestId: '1' }));
-        try {
-          for (const value of message.values) {
-            if (options.onValue(value)) {
-              finish();
-              break;
-            }
-          }
-        } catch {
-          finish(new Error('Invalid T3 subscription update.'));
-        }
-        return;
-      }
       if (message._tag !== 'Exit') return;
-      if (options.onValue) {
-        finish(new Error(`${tag} ended before completion.`));
-        return;
-      }
       finish(message.exit?._tag === 'Success' ? null : new Error(`${tag} failed.`));
     });
   });
@@ -122,7 +104,7 @@ export async function withT3Session(options, callback) {
     '--scope',
     'orchestration:operate',
     '--ttl',
-    options.sessionTtl ?? '1m',
+    '1m',
     '--label',
     'thread lifecycle hook',
     '--json',
@@ -171,8 +153,6 @@ export async function withT3Session(options, callback) {
     return await callback({
       request,
       rpc: (tag, payload, callOptions) => connect(tag, payload, callOptions),
-      subscribe: (tag, payload, onValue, waitMs) =>
-        connect(tag, payload, { onValue, timeoutMs: waitMs }),
     });
   } finally {
     if (typeof credential?.sessionId === 'string' && credential.sessionId.trim()) {
