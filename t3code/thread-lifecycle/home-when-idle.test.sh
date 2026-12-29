@@ -20,8 +20,8 @@ case "$*" in
     [[ $APP_AGE_MIN == unknown ]] && exit 1
     echo "42 (app name) S $(seq -s ' ' 4 21) $(( (100000 - APP_AGE_MIN * 60) * 100 )) 0 0"
     echo '100000.00 5.00' ;;
-  *KEYCODE_HOME*KEYCODE_SLEEP*) echo home+sleep >"$PRESSED" ;;
-  *KEYCODE_HOME*) echo home >"$PRESSED" ;;
+  "-s serial shell "*KEYCODE_HOME*"svc power stayon false"*KEYCODE_SLEEP*) echo home+sleep >"$PRESSED" ;;
+  *KEYCODE_HOME*) echo "$*" >"$PRESSED" ;;
 esac
 ADB
 chmod +x "$tmp/adb"
