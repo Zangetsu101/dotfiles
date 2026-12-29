@@ -5,7 +5,7 @@
 # T3 Code writes device/targets/<session>/agent-device-launcher.mjs when a
 # thread opens a device. The launcher holds "--serial","<serial>". T3 Code
 # removes the folder when the device closes (device_close, the settle hook,
-# the Device panel, or a T3 restart). This script watches that folder.
+# the Device panel, or a T3 restart).
 #
 # Usage: home-on-device-release.sh <serial>
 set -uo pipefail

@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Press Home on an Android device, turn off stay-awake and turn the screen off.
-# Prints the result after <label>.
 set -uo pipefail
 
 usage='Usage: home-and-sleep.sh <serial> <label>'
