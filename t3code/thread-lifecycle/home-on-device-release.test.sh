@@ -23,14 +23,15 @@ for session in t3-a t3-b; do
   echo '"--serial","serial"' >"$targets/$session/agent-device-launcher.mjs"
 done
 
+rescan_seconds=5
 failed=0
-check() { # name, expected (home+sleep|skip), seconds to wait for a key press
-  local got=skip
-  for ((i = 0; i < $3 * 10; i++)); do
+check() {
+  local name=$1 expected=$2 wait_seconds=$3 got=skip
+  for ((i = 0; i < wait_seconds * 10; i++)); do
     [[ -s $tmp/pressed ]] && { got=$(<"$tmp/pressed"); break; }
     sleep 0.1
   done
-  if [[ $got == "$2" ]]; then echo "ok   $1"; else echo "FAIL $1: expected $2, got $got"; failed=1; fi
+  if [[ $got == "$expected" ]]; then echo "ok   $name"; else echo "FAIL $name: expected $expected, got $got"; failed=1; fi
 }
 
 PRESSED="$tmp/pressed" ADB="$tmp/adb" T3CODE_HOME="$tmp" bash "$script" serial >"$tmp/log" 2>&1 &
@@ -40,9 +41,7 @@ for ((i = 0; i < 50; i++)); do grep -q 'held=true' "$tmp/log" && break; sleep 0.
 rm -r "$targets/t3-a"
 check 'skips while another session holds the phone' skip 2
 rm -r "$targets/t3-b"
-# The script scans every 5 seconds when it misses a file event.
-check 'presses Home and turns the screen off after the last release' home+sleep 8
+check 'presses Home and turns the screen off after the last release' home+sleep $((rescan_seconds + 3))
 rm "$tmp/pressed"
-# Wait longer than one scan.
-check 'does not press again after the release' skip 7
+check 'does not press again after the release' skip $((rescan_seconds + 2))
 exit "$failed"

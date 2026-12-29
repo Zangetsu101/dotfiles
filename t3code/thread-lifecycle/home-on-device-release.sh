@@ -5,16 +5,13 @@
 # T3 Code writes device/targets/<session>/agent-device-launcher.mjs when a
 # thread opens a device. The launcher holds "--serial","<serial>". T3 Code
 # removes the folder when the device closes (device_close, the settle hook,
-# the Device panel, or a T3 restart). This script watches that folder. When
-# no launcher holds the serial any more, it sends KEYCODE_HOME and
-# KEYCODE_SLEEP with adb.
+# the Device panel, or a T3 restart). This script watches that folder.
 #
 # Usage: home-on-device-release.sh <serial>
 set -uo pipefail
 
 serial="${1:?Usage: home-on-device-release.sh <serial>}"
 targets="${T3CODE_HOME:-$HOME/.t3}/userdata/device/targets"
-adb="${ADB:-$HOME/Android/Sdk/platform-tools/adb}"
 
 mkdir -p "$targets"
 
@@ -37,9 +34,7 @@ while true; do
     held=true
   elif [[ $held == true ]]; then
     held=false
-    # Also turn off "Stay awake while charging", so the screen timeout works
-    # after the next wake.
-    if "$adb" -s "$serial" shell 'input keyevent KEYCODE_HOME && svc power stayon false && input keyevent KEYCODE_SLEEP'; then
+    if "$(dirname "$0")/home-and-sleep.sh" "$serial"; then
       echo "Released $serial: pressed Home, turned off stay-awake and turned the screen off."
     else
       echo "Released $serial: adb failed (device not connected?)."

@@ -27,14 +27,14 @@ ADB
 chmod +x "$tmp/adb"
 
 failed=0
-check() { # name, expected (home+sleep|skip), user idle minutes, app age minutes
+check() {
+  local name=$1 expected=$2 user_idle_min=$3 app_age_min=$4 got=skip
   rm -f "$tmp/pressed"
-  PRESSED="$tmp/pressed" USER_IDLE_MIN=$3 APP_AGE_MIN=$4 ADB="$tmp/adb" \
+  PRESSED="$tmp/pressed" USER_IDLE_MIN=$user_idle_min APP_AGE_MIN=$app_age_min ADB="$tmp/adb" \
     T3CODE_HOME="$tmp" XDG_STATE_HOME="$tmp" IDLE_MINUTES=15 \
     bash "$script" serial >/dev/null
-  local got=skip
   [[ -e $tmp/pressed ]] && got=$(<"$tmp/pressed")
-  if [[ $got == "$2" ]]; then echo "ok   $1"; else echo "FAIL $1: expected $2, got $got"; failed=1; fi
+  if [[ $got == "$expected" ]]; then echo "ok   $name"; else echo "FAIL $name: expected $expected, got $got"; failed=1; fi
 }
 with_process() { # command line, then the check arguments
   (exec -a "$1" sleep 60) &
