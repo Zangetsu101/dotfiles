@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Press Home on an Android device that sat idle outside a T3 Code session.
+# Press Home on an Android device that sat idle outside a T3 Code session,
+# and turn its screen off.
 #
 # home-on-device-release.sh presses Home only when a T3 session releases the
 # device. An app that something else opened (expo start, a direct adb
@@ -13,7 +14,8 @@
 #   - the app in the foreground started at least IDLE_MINUTES ago.
 # Android does not always count the actions of a test as user activity. The
 # last two conditions keep the script from interrupting a test.
-# After Home, the app drops its wake lock and the normal screen timeout works.
+# After Home, the app drops its wake lock, so it does not keep the screen on
+# after the next wake.
 #
 # Usage: home-when-idle.sh <serial>
 # Env:   IDLE_MINUTES (default 15)
@@ -74,6 +76,7 @@ if [[ -n $app ]]; then
   # If the age is unknown, continue and press Home.
   if [[ -n $age_ms ]] && (( age_ms < idle_ms )); then exit 0; fi
 fi
-# Also turn off "Stay awake while charging", so the screen timeout works.
-"$adb" -s "$serial" shell 'input keyevent KEYCODE_HOME && svc power stayon false'
-echo "$serial: idle $(( ago / 60000 )) min with ${app:-an app} in front: pressed Home and turned off stay-awake."
+# Also turn off "Stay awake while charging", so the screen timeout works
+# after the next wake.
+"$adb" -s "$serial" shell 'input keyevent KEYCODE_HOME && svc power stayon false && input keyevent KEYCODE_SLEEP'
+echo "$serial: idle $(( ago / 60000 )) min with ${app:-an app} in front: pressed Home, turned off stay-awake and turned the screen off."

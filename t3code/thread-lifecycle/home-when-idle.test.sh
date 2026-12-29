@@ -20,19 +20,20 @@ case "$*" in
     [[ $APP_AGE_MIN == unknown ]] && exit 1
     echo "42 (app name) S $(seq -s ' ' 4 21) $(( (100000 - APP_AGE_MIN * 60) * 100 )) 0 0"
     echo '100000.00 5.00' ;;
-  *KEYCODE_HOME*) touch "$PRESSED" ;;
+  *KEYCODE_HOME*KEYCODE_SLEEP*) echo home+sleep >"$PRESSED" ;;
+  *KEYCODE_HOME*) echo home >"$PRESSED" ;;
 esac
 ADB
 chmod +x "$tmp/adb"
 
 failed=0
-check() { # name, expected (home|skip), user idle minutes, app age minutes
+check() { # name, expected (home+sleep|skip), user idle minutes, app age minutes
   rm -f "$tmp/pressed"
   PRESSED="$tmp/pressed" USER_IDLE_MIN=$3 APP_AGE_MIN=$4 ADB="$tmp/adb" \
     T3CODE_HOME="$tmp" XDG_STATE_HOME="$tmp" IDLE_MINUTES=15 \
     bash "$script" serial >/dev/null
   local got=skip
-  [[ -e $tmp/pressed ]] && got=home
+  [[ -e $tmp/pressed ]] && got=$(<"$tmp/pressed")
   if [[ $got == "$2" ]]; then echo "ok   $1"; else echo "FAIL $1: expected $2, got $got"; failed=1; fi
 }
 with_process() { # command line, then the check arguments
@@ -43,11 +44,11 @@ with_process() { # command line, then the check arguments
   kill "$helper"; wait "$helper" 2>/dev/null; helper=
 }
 
-check 'presses Home on an old idle app' home 20 60
+check 'presses Home and turns the screen off on an old idle app' home+sleep 20 60
 check 'skips when the user touched the phone' skip 5 60
 check 'skips when the app started 1 minute ago' skip 20 1
-check 'presses Home when the app started 15 minutes ago' home 20 15
-check 'presses Home when the app age is unknown' home 20 unknown
+check 'presses Home and turns the screen off when the app started 15 minutes ago' home+sleep 20 15
+check 'presses Home and turns the screen off when the app age is unknown' home+sleep 20 unknown
 with_process 'java maestro.cli.AppKt --device x test flow.yaml' 'skips during a Maestro test' skip 20 60
-with_process 'java maestro.cli.AppKt mcp' 'ignores the Maestro MCP server' home 20 60
+with_process 'java maestro.cli.AppKt mcp' 'ignores the Maestro MCP server' home+sleep 20 60
 exit "$failed"
