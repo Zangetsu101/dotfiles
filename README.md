@@ -75,6 +75,7 @@ ln -s ~/.dotfiles/nvim ~/.config/nvim
 ln -s ~/.dotfiles/alacritty ~/.config/alacritty
 ln -s ~/.dotfiles/starship/starship.toml ~/.config/starship.toml
 ln -s ~/.dotfiles/git ~/.config/git
+ln -s ~/.dotfiles/ripgrep/ignore ~/.ignore
 mkdir -p ~/.config/github-app ~/.local/bin && chmod 700 ~/.config/github-app
 ln -sf ~/.dotfiles/github-app/config.json ~/.config/github-app/config.json
 ln -sf ~/.dotfiles/github-app/bin/gh-app-token ~/.local/bin/gh-app-token

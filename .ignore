@@ -1,4 +1,4 @@
 # Keep local issue files visible to tools that respect ignore files.
 !.scratch/
-!bash/bashrc.local
+# ripgrep/ignore covers the other machine-local files.
 !nvim/lua/config/local/

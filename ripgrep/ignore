@@ -1,0 +1,6 @@
+# Linked to ~/.ignore. rg and fd read it for every project under the home directory.
+# Keep machine-local files visible, even when a project's .gitignore lists them.
+!*.local
+!*.local.*
+# Keep secrets hidden.
+.env*.local
