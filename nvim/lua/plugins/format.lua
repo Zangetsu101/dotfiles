@@ -7,12 +7,19 @@ return {
   end,
   config = function()
     local conform = require 'conform'
+    local util = require 'conform.util'
+
+    local oxfmt_or_prettier = { 'oxfmt', 'prettierd', stop_after_first = true }
 
     local formatters_by_ft = {
       lua = { 'stylua' },
-      javascript = { 'prettierd' },
-      typescript = { 'prettierd' },
-      typescriptreact = { 'prettierd' },
+      javascript = oxfmt_or_prettier,
+      javascriptreact = oxfmt_or_prettier,
+      typescript = oxfmt_or_prettier,
+      typescriptreact = oxfmt_or_prettier,
+      json = oxfmt_or_prettier,
+      jsonc = oxfmt_or_prettier,
+      css = oxfmt_or_prettier,
       kotlin = { 'ktlint' },
       rust = { 'rustfmt' },
       sh = { 'shfmt' },
@@ -27,6 +34,11 @@ return {
       },
       -- Customize formatters
       formatters = {
+        oxfmt = {
+          -- The default also accepts vite.config.ts, which would select oxfmt in every Vite project.
+          cwd = util.root_file { '.oxfmtrc.json', '.oxfmtrc.jsonc', 'oxfmt.config.ts' },
+          require_cwd = true,
+        },
         shfmt = {
           append_args = { '-i', '2' },
         },

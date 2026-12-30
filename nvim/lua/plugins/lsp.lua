@@ -1,6 +1,6 @@
 return {
   'neovim/nvim-lspconfig',
-  tag = 'v2.6.0',
+  tag = 'v2.14.0',
   dependencies = {
     -- Automatically install LSPs and related tools to stdpath for Neovim
     -- Mason must be loaded before its dependents so we need to set it up here.
@@ -141,6 +141,7 @@ return {
       'copilot',
       'dockerls',
       'eslint',
+      'oxlint',
       'ktlint',
       'graphql',
       'ts_ls',
@@ -157,6 +158,7 @@ return {
       'shellcheck',
       'stylua', -- Used to format Lua code
       'shfmt', -- Used to format shell scripts
+      'oxfmt',
       'prettierd',
       'prismals',
       'pgformatter',
@@ -168,7 +170,7 @@ return {
       ensure_installed = {}, -- explicitly set to an empty table as we are populating installs via mason-tool-installer
       automatic_installation = false,
       automatic_enable = {
-        exclude = { 'rust_analyzer' },
+        exclude = { 'rust_analyzer', 'oxfmt' },
       },
     }
   end,
